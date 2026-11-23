@@ -54,10 +54,10 @@ from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, 
 # BASE_DIR = der Ordner, in dem diese Datei liegt. Von hier aus werden
 # Datenbank, CSS, JS und SQL-Dateien gefunden – egal, von wo die App startet.
 BASE_DIR = Path(__file__).parent
-DB_PATH = BASE_DIR / "products.db"
+DB_PATH = BASE_DIR / "data/products.db"
 
 # Backups liegen in einem eigenen Ordner neben der Datenbank.
-BACKUP_DIR = BASE_DIR / "backups"
+BACKUP_DIR = BASE_DIR / "data/backups"
 BACKUP_PREFIX = "products_"
 BACKUP_INTERVAL_SECONDS = 5 * 60   # so oft wird geprüft, ob ein Backup nötig ist
 BACKUP_KEEP = 100                  # so viele Backups bleiben erhalten
@@ -125,7 +125,7 @@ def init_db():
         db.execute("DROP TABLE bundle_items")
 
     # schema.sql = Tabellenstruktur (inkl. categories), produktliste.sql = Startinhalte.
-    db.executescript((BASE_DIR / "schema.sql").read_text(encoding="utf-8"))
+    db.executescript((BASE_DIR / "db/schema.sql").read_text(encoding="utf-8"))
 
     # Notizspalten nachrüsten (nach schema.sql, weil die Tabellen dann existieren).
     auftragsspalten = [zeile[1] for zeile in db.execute("PRAGMA table_info(orders)")]
@@ -136,7 +136,7 @@ def init_db():
     if "notes" not in kundenspalten:
         db.execute("ALTER TABLE customers ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
 
-    db.executescript((BASE_DIR / "produktliste.sql").read_text(encoding="utf-8"))
+    db.executescript((BASE_DIR / "db/produktliste.sql").read_text(encoding="utf-8"))
 
     db.commit()
     db.close()
@@ -237,7 +237,7 @@ def backup_loop():
 # ===================================================================
 app = Flask(__name__)
 
-FONT_DIR = BASE_DIR / "fonts"
+FONT_DIR = BASE_DIR / "static/fonts"
 pdfmetrics.registerFont(TTFont("ComicSans", str(FONT_DIR / "Comic Sans MS.ttf")))
 pdfmetrics.registerFont(TTFont("ComicSans-Bold", str(FONT_DIR / "Comic Sans MS Bold.ttf")))
 # Damit <b>...</b> in einem Paragraph die fette Variante benutzt.
@@ -741,7 +741,7 @@ def stylesheet():
     nicht automatisch ausliefert – nur den Ordner "static/".
     Eingebunden in: allen HTML-Dateien über <link rel="stylesheet" href="/style.css">
     """
-    return send_from_directory(BASE_DIR, "style.css")
+    return send_from_directory(BASE_DIR, "static/css/style.css")
 
 
 @app.route("/order.js")
