@@ -1,4 +1,16 @@
-.venv/
+# Zugangsdaten
+start.bat
+.env
+*.local
+
+# Datenbank und Backups – enthalten Kundendaten!
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Python
 __pycache__/
-backups/
-products.db
+*.pyc
+venv/
+.venv/

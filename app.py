@@ -23,6 +23,7 @@ from datetime import date, datetime, timedelta
 import re
 import calendar
 from decimal import Decimal, ROUND_HALF_UP
+import os
 
 # Flask = das Web-Framework. Ohne Flask gäbe es keine Routen und keine Templates.
 from flask import (
@@ -35,6 +36,7 @@ from flask import (
     send_file,          # eine Datei (hier: PDF) ausliefern
     send_from_directory,# eine Datei aus dem Projektordner ausliefern (CSS, JS)
     url_for,            # URL aus dem Namen einer Route bauen
+    Response,           # eigene HTTP-Antworten bauen (z. B. PDF)
 )
 
 # ReportLab erzeugt die PDFs. Wird nur von order_pdf() gebraucht.
@@ -236,6 +238,25 @@ def backup_loop():
 # 4. Flask-Anwendung und PDF-Schriften
 # ===================================================================
 app = Flask(__name__)
+
+# Zugangsschutz: gilt für alle Seiten und alle API-Aufrufe.
+APP_USER = os.environ.get("CATERING_USER", "")
+APP_PASS = os.environ.get("CATERING_PASS", "")
+
+@app.before_request
+def zugangsschutz():
+    if not APP_PASS:
+        return None
+
+    auth = request.authorization
+    if (not auth
+            or not hmac.compare_digest(auth.username or "", APP_USER)
+            or not hmac.compare_digest(auth.password or "", APP_PASS)):
+        return Response(
+            "Anmeldung nötig.", 401,
+            {"WWW-Authenticate": 'Basic realm="Catering Manager"'},
+        )
+    return None
 
 FONT_DIR = BASE_DIR / "static/fonts"
 pdfmetrics.registerFont(TTFont("ComicSans", str(FONT_DIR / "Comic Sans MS.ttf")))
@@ -2056,32 +2077,27 @@ threading.Thread(target=backup_loop, daemon=True).start()
     # app.run(debug=True)
 
 if __name__ == "__main__":
+    from waitress import serve
     import socket
+    import threading
     import webbrowser
 
     PORT = 5000
     LOKAL_URL = f"http://127.0.0.1:{PORT}"
 
     def wlan_ip():
-        """Ermittelt die IP dieses Rechners im WLAN (es wird nichts gesendet)."""
+        """IP dieses Rechners im lokalen Netz."""
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             try:
                 s.connect(("8.8.8.8", 80))
                 return s.getsockname()[0]
             except OSError:
-                return "127.0.0.1"  # kein Netzwerk
+                return "127.0.0.1"
 
-    # Läuft der Server schon? Dann nur den Browser öffnen.
-    with socket.socket() as test:
-        if test.connect_ex(("127.0.0.1", PORT)) == 0:
-            webbrowser.open(LOKAL_URL)
-            raise SystemExit
-
-    print(f"Am Rechner:     {LOKAL_URL}")
-    print(f"Handy (WLAN):   http://{wlan_ip()}:{PORT}")
+    print(f"Am Rechner:   {LOKAL_URL}")
+    print(f"Im WLAN:      http://{wlan_ip()}:{PORT}")
 
     threading.Timer(1.5, lambda: webbrowser.open(LOKAL_URL)).start()
 
-    # 0.0.0.0 = auch aus dem WLAN erreichbar
-    # debug=False bleibt Pflicht (siehe Kommentar von vorher)
-    app.run(host="0.0.0.0", port=PORT, debug=False)
+    # 0.0.0.0 = erreichbar über alle Netze, auch über Tailscale
+    serve(app, host="0.0.0.0", port=PORT)
