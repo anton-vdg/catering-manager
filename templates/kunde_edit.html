@@ -4,62 +4,45 @@
   Bekommt POST von derselben Route zurück.
 
   Variablen aus Python:
-    customer = {id, name, phone, address}
+    customer = {id, name, phone, address, notes}
     fehler   = Fehlermeldung, falls das Speichern scheiterte
 -->
-<!doctype html>
-<html lang="de">
-  <head>
-    <meta charset="utf-8">
-    <title>Kunde bearbeiten – Catering Manager</title>
-    <link rel="stylesheet" href="/style.css">
-  </head>
-  <body>
-    <header>
-      <h1>Catering Manager</h1>
-      <nav>
-        <a href="/">Startseite</a>
-        <a href="/bestelluebersicht">Bestellübersicht</a>
-        <a href="/ansicht">Ansicht</a>
-        <a href="/produkte">Produkte</a>
-        <a href="/kunden">Kunden</a>
-      </nav>
-    </header>
+{% extends "base.html" %}
 
-    <main>
-      <h2>Kunde bearbeiten</h2>
+{% block titel %}Kunde bearbeiten – Catering Manager{% endblock %}
 
-      {% if fehler %}<p class="fehler">{{ fehler }}</p>{% endif %}
+{% block inhalt %}
+  <h2>Kunde bearbeiten</h2>
 
-      <form method="post" action="/kunden/{{ customer['id'] }}/bearbeiten">
-        <p>
-          <label for="name">Name</label><br>
-          <input type="text" id="name" name="name"
-                 value="{{ customer['name'] }}" required>
-        </p>
+  {% if fehler %}<p class="fehler">{{ fehler }}</p>{% endif %}
 
-        <p>
-          <label for="phone">Telefonnummer</label><br>
-          <input type="tel" id="phone" name="phone"
-                 value="{{ customer['phone'] }}" required>
-        </p>
+  <form method="post" action="/kunden/{{ customer['id'] }}/bearbeiten">
+    <p>
+      <label for="name">Name</label><br>
+      <input type="text" id="name" name="name"
+             value="{{ customer['name'] }}" required>
+    </p>
 
-        <p>
-          <label for="address">Adresse</label><br>
-          <input type="text" id="address" name="address"
-                 value="{{ customer['address'] }}">
-        </p>
+    <p>
+      <label for="phone">Telefonnummer</label><br>
+      <input type="tel" id="phone" name="phone"
+             value="{{ customer['phone'] }}" required>
+    </p>
 
-        <p>
-          <label for="notes">Notizen</label><br>
-          <textarea id="notes" name="notes" rows="3">{{ customer['notes'] or '' }}</textarea>
-        </p>
+    <p>
+      <label for="address">Adresse</label><br>
+      <input type="text" id="address" name="address"
+             value="{{ customer['address'] }}">
+    </p>
 
-        <div class="button-gruppe">
-          <button type="submit">Speichern</button>
-          <a class="abbrechen" href="/kunden">Abbrechen</a>
-        </div>
-      </form>
-    </main>
-  </body>
-</html>
+    <p>
+      <label for="notes">Notizen</label><br>
+      <textarea id="notes" name="notes" rows="3">{{ customer['notes'] or '' }}</textarea>
+    </p>
+
+    <div class="button-gruppe">
+      <button type="submit">Speichern</button>
+      <a class="abbrechen" href="/kunden">Abbrechen</a>
+    </div>
+  </form>
+{% endblock %}

@@ -3,93 +3,78 @@
   Wird von der Route home() in app.py geladen.
   Die Logik (Produktsuche, Mengen, Summe) steckt in order.js.
 -->
-<!doctype html>
-<html lang="de">
-  <head>
-    <meta charset="utf-8">
-    <title>Catering Manager</title>
-    <link rel="stylesheet" href="/style.css">
-  </head>
-  <body>
-    <header>
-      <h1>Catering Manager</h1>
-      <nav>
-        <a href="/">Startseite</a>
-        <a href="/bestelluebersicht">Bestellübersicht</a>
-        <a href="/ansicht">Ansicht</a>
-        <a href="/produkte">Produkte</a>
-        <a href="/kunden">Kunden</a>
-      </nav>
-    </header>
+{% extends "base.html" %}
 
-    <main>
-      <h2>Neue Bestellung</h2>
+{% block titel %}Catering Manager{% endblock %}
 
+{% block inhalt %}
+  <h2>Neue Bestellung</h2>
+
+  <!--
+    Diese <form> wird NICHT normal abgeschickt.
+    order.js fängt das Absenden ab (preventDefault) und schickt die
+    Daten als JSON an /api/orders.
+  -->
+  <form id="order-form">
+    <label for="kundenname">Kundenname</label>
+    <input id="kundenname" name="kundenname" type="text"
+           autocomplete="off" required>
+
+    <!-- order.js füllt dieses div mit den Kundenvorschlägen. -->
+    <div id="kundenvorschlaege" class="kundenvorschlaege"></div>
+
+    <label for="adresse">Lieferadresse</label>
+    <input id="adresse" name="adresse" type="text">
+
+    <label for="telefon">Telefonnummer</label>
+    <input id="telefon" name="telefon" type="tel" required>
+
+    <label for="datum">Datum</label>
+    <input id="datum" name="datum" type="date" required>
+
+    <label for="uhrzeit">Uhrzeit</label>
+    <input id="uhrzeit" name="uhrzeit" type="time" required>
+
+    <fieldset>
+      <legend>Art der Bestellung</legend>
       <!--
-        Diese <form> wird NICHT normal abgeschickt.
-        order.js fängt das Absenden ab (preventDefault) und schickt die
-        Daten als JSON an /api/orders.
+        Beide Radio-Buttons haben name="art".
+        Dadurch kann immer nur einer ausgewählt sein.
+        order.js liest den gewählten mit: input[name="art"]:checked
       -->
-      <form id="order-form">
-        <label for="kundenname">Kundenname</label>
-        <input id="kundenname" name="kundenname" type="text"
-               autocomplete="off" required>
+      <label><input name="art" type="radio" value="abholung" required> Abholung</label>
+      <label><input name="art" type="radio" value="lieferung"> Lieferung</label>
+    </fieldset>
 
-        <!-- order.js füllt dieses div mit den Kundenvorschlägen. -->
-        <div id="kundenvorschlaege" class="kundenvorschlaege"></div>
+    <label for="notizen">Notizen</label>
+    <textarea id="notizen" name="notizen" rows="3"></textarea>
 
-        <label for="adresse">Lieferadresse</label>
-        <input id="adresse" name="adresse" type="text">
+    <label for="produktsuche">Produkt suchen</label>
+    <input id="produktsuche" type="search" autocomplete="off">
 
-        <label for="telefon">Telefonnummer</label>
-        <input id="telefon" name="telefon" type="tel" required>
+    <!-- order.js füllt dieses div mit den Suchergebnissen (Checkboxen). -->
+    <div id="suchergebnisse" class="suchergebnisse"></div>
 
-        <label for="datum">Datum</label>
-        <input id="datum" name="datum" type="date" required>
+    <section class="ausgewaehlte-produkte">
+      <h3>Bestellte Produkte</h3>
 
-        <label for="uhrzeit">Uhrzeit</label>
-        <input id="uhrzeit" name="uhrzeit" type="time" required>
+      <!-- order.js baut hier pro Produkt eine Zeile mit Mengenfeld ein. -->
+      <div id="bestellpositionen">
+        <p>Noch kein Produkt ausgewählt.</p>
+      </div>
 
-        <fieldset>
-          <legend>Art der Bestellung</legend>
-          <!--
-            Beide Radio-Buttons haben name="art".
-            Dadurch kann immer nur einer ausgewählt sein.
-            order.js liest den gewählten mit: input[name="art"]:checked
-          -->
-          <label><input name="art" type="radio" value="abholung" required> Abholung</label>
-          <label><input name="art" type="radio" value="lieferung"> Lieferung</label>
-        </fieldset>
-        
-        <label for="notizen">Notizen</label>
-        <textarea id="notizen" name="notizen" rows="3"></textarea>
+      <!-- Summen werden von updateSummary() in order.js gesetzt. -->
+      <p id="gesamtbetrag" class="gesamtbetrag">Gesamtbetrag: 0,00 €</p>
+      <p id="mwst-betrag" class="mwst-betrag">MwSt.: 0,00 €</p>
+    </section>
 
-        <label for="produktsuche">Produkt suchen</label>
-        <input id="produktsuche" type="search" autocomplete="off">
+    <button type="submit">Bestellung speichern</button>
 
-        <!-- order.js füllt dieses div mit den Suchergebnissen (Checkboxen). -->
-        <div id="suchergebnisse" class="suchergebnisse"></div>
+    <!-- Rückmeldung nach dem Speichern, gesetzt von order.js. -->
+    <p id="speicherhinweis"></p>
+  </form>
+{% endblock %}
 
-        <section class="ausgewaehlte-produkte">
-          <h3>Bestellte Produkte</h3>
-
-          <!-- order.js baut hier pro Produkt eine Zeile mit Mengenfeld ein. -->
-          <div id="bestellpositionen">
-            <p>Noch kein Produkt ausgewählt.</p>
-          </div>
-
-          <!-- Summen werden von updateSummary() in order.js gesetzt. -->
-          <p id="gesamtbetrag" class="gesamtbetrag">Gesamtbetrag: 0,00 €</p>
-          <p id="mwst-betrag" class="mwst-betrag">MwSt.: 0,00 €</p>
-        </section>
-
-        <button type="submit">Bestellung speichern</button>
-
-        <!-- Rückmeldung nach dem Speichern, gesetzt von order.js. -->
-        <p id="speicherhinweis"></p>
-      </form>
-    </main>
-
-    <script src="/order.js"></script>
-  </body>
-</html>
+{% block skripte %}
+  <script src="/order.js"></script>
+{% endblock %}

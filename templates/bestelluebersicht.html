@@ -1,122 +1,105 @@
 <!--
-  tagesansicht.html – alle Bestellungen eines Tages
+  bestelluebersicht.html – alle Bestellungen eines Tages
   Gefüllt von der Route day_view() in app.py.
 
   Variablen aus Python:
     selected_date = "2026-11-12"
     orders        = Liste von Bestellungen, jede mit 'items' und 'total_cents'
 -->
-<!doctype html>
-<html lang="de">
-  <head>
-    <meta charset="utf-8">
-    <title>Bestellübersicht – Catering Manager</title>
-    <link rel="stylesheet" href="/style.css">
-  </head>
-  <body>
-    <header>
-      <h1>Catering Manager</h1>
-      <nav>
-        <a href="/">Startseite</a>
-        <a href="/bestelluebersicht">Bestellübersicht</a>
-        <a href="/ansicht">Ansicht</a>
-        <a href="/produkte">Produkte</a>
-        <a href="/kunden">Kunden</a>
-      </nav>
-    </header>
+{% extends "base.html" %}
 
-    <main>
-      <h2>Tagesansicht</h2>
-      {% if hinweis %}<p class="hinweis">{{ hinweis }}</p>{% endif %}
-      <!--
-        method="get": das Datum landet in der URL (/tagesansicht?date=...).
-        Richtig hier, weil nichts geändert wird – nur angezeigt.
-      -->
-      <form method="get" action="/bestelluebersicht">
-        <label for="date">Datum</label>
-        <input id="date" name="date" type="date" value="{{ selected_date }}">
-        <button type="submit">Anzeigen</button>
-      </form>
+{% block titel %}Bestellübersicht – Catering Manager{% endblock %}
 
-      <!--
-        Vor/Zurück-Navigation. Die Ziele sind fertige URLs aus Python,
-        kein JavaScript – einfache Links reichen für einen Tageswechsel.
-      -->
-      <p class="wochen-nav">
-        <a href="/bestelluebersicht?date={{ vorheriger_tag }}" title="Vorheriger Tag">
-          ← Vorheriger Tag
-        </a>
-        <a href="/bestelluebersicht?date={{ naechster_tag }}" title="Nächster Tag">
-          Nächster Tag →
-        </a>
-      </p>
+{% block inhalt %}
+  <h2>Tagesansicht</h2>
+  {% if hinweis %}<p class="hinweis">{{ hinweis }}</p>{% endif %}
+  <!--
+    method="get": das Datum landet in der URL (/bestelluebersicht?date=...).
+    Richtig hier, weil nichts geändert wird – nur angezeigt.
+  -->
+  <form method="get" action="/bestelluebersicht">
+    <label for="date">Datum</label>
+    <input id="date" name="date" type="date" value="{{ selected_date }}">
+    <button type="submit">Anzeigen</button>
+  </form>
 
-      {% if orders %}
-        <section class="bestellungen">
-          {% for order in orders %}
-            <article class="bestellung">
-              <h3>{{ order['order_time'] }} Uhr · {{ order['customer_name'] }}</h3>
+  <!--
+    Vor/Zurück-Navigation. Die Ziele sind fertige URLs aus Python,
+    kein JavaScript – einfache Links reichen für einen Tageswechsel.
+  -->
+  <p class="wochen-nav">
+    <a href="/bestelluebersicht?date={{ vorheriger_tag }}" title="Vorheriger Tag">
+      ← Vorheriger Tag
+    </a>
+    <a href="/bestelluebersicht?date={{ naechster_tag }}" title="Nächster Tag">
+      Nächster Tag →
+    </a>
+  </p>
 
-              <p>
-                {{ 'Abholung' if order['fulfillment_type'] == 'abholung' else 'Lieferung' }}
-                {% if order['delivery_address'] %}· {{ order['delivery_address'] }}{% endif %}
-              </p>
+  {% if orders %}
+    <section class="bestellungen">
+      {% for order in orders %}
+        <article class="bestellung">
+          <h3>{{ order['order_time'] }} Uhr · {{ order['customer_name'] }}</h3>
 
-              <p>
-                {% if order['customer_phone'] %}{{ order['customer_phone'] }}{% endif %}
-              </p>
+          <p>
+            {{ 'Abholung' if order['fulfillment_type'] == 'abholung' else 'Lieferung' }}
+            {% if order['delivery_address'] %}· {{ order['delivery_address'] }}{% endif %}
+          </p>
 
-              {% if order['notes'] %}
-                <p class="notiz">📝 {{ order['notes'] }}</p>
+          <p>
+            {% if order['customer_phone'] %}{{ order['customer_phone'] }}{% endif %}
+          </p>
+
+          {% if order['notes'] %}
+            <p class="notiz">📝 {{ order['notes'] }}</p>
+          {% endif %}
+
+          <ul>
+            {% for item in order['items'] %}
+            <li>
+              {{ item['quantity'] }} × {{ item['name'] }}
+              {% if item['bundle_id'] %}
+                (im Büfett enthalten)
+              {% elif item['unit_price_cents'] == 0 %}
+                (Preis auf Anfrage)
+              {% else %}
+                ({{ '%.2f'|format(item['unit_price_cents'] / 100) }} € pro {{ item['unit'] }})
               {% endif %}
-              
-              <ul>
-                {% for item in order['items'] %}
-                <li>
-                  {{ item['quantity'] }} × {{ item['name'] }}
-                  {% if item['bundle_id'] %}
-                    (im Büfett enthalten)
-                  {% elif item['unit_price_cents'] == 0 %}
-                    (Preis auf Anfrage)
-                  {% else %}
-                    ({{ '%.2f'|format(item['unit_price_cents'] / 100) }} € pro {{ item['unit'] }})
-                  {% endif %}
-                </li>
-                {% endfor %}
-              </ul>
+            </li>
+            {% endfor %}
+          </ul>
 
-              <p class="gesamtbetrag">
-                Gesamtbetrag: {{ '%.2f'|format(order['total_cents'] / 100) }} €
-              </p>
+          <p class="gesamtbetrag">
+            Gesamtbetrag: {{ '%.2f'|format(order['total_cents'] / 100) }} €
+          </p>
 
-              <div class="button-gruppe">
-                <a class="bearbeitenbutton"
-                   href="{{ url_for('order_bearbeiten', order_id=order['id']) }}"
-                   title="Bestellung bearbeiten">✏️</a>
+          <div class="button-gruppe">
+            <a class="bearbeitenbutton"
+               href="{{ url_for('order_bearbeiten', order_id=order['id']) }}"
+               title="Bestellung bearbeiten">✏️</a>
 
-                <form class="loeschformular"
-                      method="post"
-                      action="{{ url_for('delete_order', order_id=order['id']) }}"
-                      onsubmit="return confirm('Diese Bestellung wirklich löschen?')">
-                  <input type="hidden" name="date" value="{{ selected_date }}">
-                  <button class="loeschbutton" type="submit"
-                          title="Bestellung löschen">🗑️</button>
-                </form>
+            <form class="loeschformular"
+                  method="post"
+                  action="{{ url_for('delete_order', order_id=order['id']) }}"
+                  onsubmit="return confirm('Diese Bestellung wirklich löschen?')">
+              <input type="hidden" name="date" value="{{ selected_date }}">
+              <button class="loeschbutton" type="submit"
+                      title="Bestellung löschen">🗑️</button>
+            </form>
 
-                <form class="pdfformular"
-                      method="get"
-                      action="{{ url_for('order_pdf', order_id=order['id']) }}"
-                      target="_blank">
-                  <button class="pdfbutton" type="submit"
-                          title="Bestellung als PDF öffnen">📄</button>
-                </form>
-              </div>
-            </article>
-          {% endfor %}
-        </section>
-      {% else %}
-        <p>Für dieses Datum gibt es noch keine Bestellungen.</p>
-      {% endif %}
-    </main>
-  </body>
-</html>
+            <form class="pdfformular"
+                  method="get"
+                  action="{{ url_for('order_pdf', order_id=order['id']) }}"
+                  target="_blank">
+              <button class="pdfbutton" type="submit"
+                      title="Bestellung als PDF öffnen">📄</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% else %}
+    <p>Für dieses Datum gibt es noch keine Bestellungen.</p>
+  {% endif %}
+{% endblock %}

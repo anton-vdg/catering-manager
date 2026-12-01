@@ -750,7 +750,7 @@ def order_script():
     Liefert das JavaScript der Bestellseite aus.
     Eingebunden in: home.html über <script src="/order.js">
     """
-    return send_from_directory(BASE_DIR, "order.js")
+    return send_from_directory(BASE_DIR / "static/js", "order.js")
 
 @app.route("/order_edit.js")
 def order_edit_script():
@@ -758,7 +758,7 @@ def order_edit_script():
     Liefert das JavaScript der Bearbeiten-Seite aus.
     Eingebunden in: order_edit.html
     """
-    return send_from_directory(BASE_DIR, "order_edit.js")
+    return send_from_directory(BASE_DIR / "static/js", "order_edit.js")
 
 
 # ===================================================================

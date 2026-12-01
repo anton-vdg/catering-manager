@@ -348,3 +348,91 @@
 .pdfformular {
   display: block;
 }
+
+/* =====================================================================
+Handy / schmale Displays
+Greift nur unter 700 px Breite – Desktop bleibt unverändert.
+===================================================================== */
+@media (max-width: 700px) {
+
+  /* Kopfbereich: Navigation umbrechen statt abschneiden */
+  header {
+    padding: 12px 16px;
+  }
+
+  header h1 {
+    font-size: 1.3rem;
+    margin-bottom: 8px;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+
+  /* Die 16px Rand rechts weg, dafür echte Trefferfläche (Finger!) */
+  nav a {
+    margin-right: 0;
+    padding: 6px 0;
+  }
+
+  /* Weniger Rand, damit mehr Inhalt auf den Bildschirm passt */
+  main {
+    padding: 16px;
+  }
+
+  /* Formulare und breite Formulare dürfen die volle Breite nutzen */
+  form,
+  .form-breit {
+    max-width: none;
+  }
+
+  /* WICHTIG: 16px verhindert, dass iOS beim Antippen eines Feldes
+      automatisch in die Seite hineinzoomt. */
+  input,
+  textarea,
+  select,
+  button {
+    font-size: 16px;
+    padding: 10px;
+  }
+
+  /* Tabellen nicht umbauen, sondern seitlich scrollbar machen.
+      display:block + overflow-x:auto ist der Trick, der ohne
+      Änderung an den Templates funktioniert. */
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  /* Bestellzeile: Produktname über die volle Breite, Menge + Knopf darunter */
+  .bestellposition {
+    flex-wrap: wrap;
+  }
+
+  .bestellposition > span {
+    flex: 1 1 100%;
+  }
+
+  /* Vor/Zurück-Navigation darf umbrechen */
+  .wochen-nav {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  /* Quadratische Knöpfe auf Finger-Größe (44px = Apple-Richtwert) */
+  .pdfbutton,
+  .loeschbutton,
+  .bearbeitenbutton {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Kunden-Vorschläge und Trefferliste nicht zu schmal werden lassen */
+  .kundenvorschlaege,
+  .suchergebnisse {
+    padding: 8px;
+  }
+}

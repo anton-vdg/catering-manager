@@ -10,146 +10,132 @@
     products = alle sichtbaren Produkte
     fehler   = Meldung, falls das Speichern nicht geklappt hat
 -->
-<!doctype html>
-<html lang="de">
-  <head>
-    <meta charset="utf-8">
-    <title>Bestellung bearbeiten – Catering Manager</title>
-    <link rel="stylesheet" href="/style.css">
-  </head>
-  <body>
-    <header>
-      <h1>Catering Manager</h1>
-      <nav>
-        <a href="/">Startseite</a>
-        <a href="/bestelluebersicht">Bestellübersicht</a>
-        <a href="/ansicht">Ansicht</a>
-        <a href="/produkte">Produkte</a>
-        <a href="/kunden">Kunden</a>
-      </nav>
-    </header>
+{% extends "base.html" %}
 
-    <main>
-      <h2>Bestellung Nr. {{ order['id'] }} bearbeiten</h2>
+{% block titel %}Bestellung bearbeiten – Catering Manager{% endblock %}
 
-      {% if fehler %}<p class="fehler">{{ fehler }}</p>{% endif %}
+{% block inhalt %}
+  <h2>Bestellung Nr. {{ order['id'] }} bearbeiten</h2>
 
-      <form class="form-breit" method="post"
-            action="/bestellungen/{{ order['id'] }}/bearbeiten">
+  {% if fehler %}<p class="fehler">{{ fehler }}</p>{% endif %}
 
-        <h3>Kundendaten</h3>
+  <form class="form-breit" method="post"
+        action="/bestellungen/{{ order['id'] }}/bearbeiten">
 
-        <p>
-          <label for="customer_name">Kundenname</label><br>
-          <input type="text" id="customer_name" name="customer_name"
-                 value="{{ order['customer_name'] }}" required>
-        </p>
+    <h3>Kundendaten</h3>
 
-        <p>
-          <label for="customer_phone">Telefonnummer</label><br>
-          <input type="tel" id="customer_phone" name="customer_phone"
-                 value="{{ order['customer_phone'] }}" required>
-        </p>
+    <p>
+      <label for="customer_name">Kundenname</label><br>
+      <input type="text" id="customer_name" name="customer_name"
+             value="{{ order['customer_name'] }}" required>
+    </p>
 
-        <p>
-          <label for="delivery_address">Lieferadresse</label><br>
-          <textarea id="delivery_address" name="delivery_address"
-                    rows="1">{{ order['delivery_address'] or '' }}</textarea>
-        </p>
+    <p>
+      <label for="customer_phone">Telefonnummer</label><br>
+      <input type="tel" id="customer_phone" name="customer_phone"
+             value="{{ order['customer_phone'] }}" required>
+    </p>
 
-        <p>
-          <label for="order_date">Datum</label><br>
-          <input type="date" id="order_date" name="order_date"
-                 value="{{ order['order_date'] }}" required>
-        </p>
+    <p>
+      <label for="delivery_address">Lieferadresse</label><br>
+      <textarea id="delivery_address" name="delivery_address"
+                rows="1">{{ order['delivery_address'] or '' }}</textarea>
+    </p>
 
-        <p>
-          <label for="order_time">Uhrzeit</label><br>
-          <input type="time" id="order_time" name="order_time"
-                 value="{{ order['order_time'] }}" required>
-        </p>
+    <p>
+      <label for="order_date">Datum</label><br>
+      <input type="date" id="order_date" name="order_date"
+             value="{{ order['order_date'] }}" required>
+    </p>
 
-        <fieldset>
-          <legend>Art der Bestellung</legend>
-          <label>
-            <input type="radio" name="fulfillment_type" value="abholung"
-                   {% if order['fulfillment_type'] == 'abholung' %}checked{% endif %} required>
-            Abholung
-          </label>
-          <label>
-            <input type="radio" name="fulfillment_type" value="lieferung"
-                   {% if order['fulfillment_type'] == 'lieferung' %}checked{% endif %}>
-            Lieferung
-          </label>
-        </fieldset>
+    <p>
+      <label for="order_time">Uhrzeit</label><br>
+      <input type="time" id="order_time" name="order_time"
+             value="{{ order['order_time'] }}" required>
+    </p>
 
-        <p>
-          <label for="notes">Notizen</label><br>
-          <textarea id="notes" name="notes" rows="3">{{ order['notes'] or '' }}</textarea>
-        </p>
+    <fieldset>
+      <legend>Art der Bestellung</legend>
+      <label>
+        <input type="radio" name="fulfillment_type" value="abholung"
+               {% if order['fulfillment_type'] == 'abholung' %}checked{% endif %} required>
+        Abholung
+      </label>
+      <label>
+        <input type="radio" name="fulfillment_type" value="lieferung"
+               {% if order['fulfillment_type'] == 'lieferung' %}checked{% endif %}>
+        Lieferung
+      </label>
+    </fieldset>
 
-        <h3>Positionen</h3>
+    <p>
+      <label for="notes">Notizen</label><br>
+      <textarea id="notes" name="notes" rows="3">{{ order['notes'] or '' }}</textarea>
+    </p>
 
-        {% if items %}
-          <table>
-            <thead>
-              <tr>
-                <th>Produkt</th>
-                <th>Einheit</th>
-                <th>Einzelpreis</th>
-                <th>Menge</th>
-                <th>Summe</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for item in items %}
-                <tr>
-                  <td>{% if item['bundle_id'] %}↳ {% endif %}{{ item['name'] }}</td>
-                  <td>{{ item['unit'] }}</td>
-                  <td>{{ '%.2f'|format(item['unit_price_cents'] / 100) }} €</td>
-                  <td>
-                    <input class="mengenfeld" type="number"
-                           id="menge_{{ item['id'] }}"
-                           name="menge_{{ item['id'] }}"
-                           min="0" value="{{ item['quantity'] }}"
-                           data-product-id="{{ item['product_id'] }}"
-                           data-alt="{{ item['quantity'] }}"
-                           {% if item['bundle_id'] %}
-                             data-bundle-id="{{ item['bundle_id'] }}"
-                             data-per-person="{{ item['per_person'] or 1 }}"
-                           {% endif %}>
-                  </td>
-                  <td>{{ '%.2f'|format(item['quantity'] * item['unit_price_cents'] / 100) }} €</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-          <p><small>
-            Menge auf <strong>0</strong> setzen entfernt die Position.
-            Feld leer lassen = unverändert.
-          </small></p>
-        {% else %}
-          <p>Diese Bestellung hat keine Positionen.</p>
-        {% endif %}
+    <h3>Positionen</h3>
 
-        <h3>Position hinzufügen</h3>
+    {% if items %}
+      <table>
+        <thead>
+          <tr>
+            <th>Produkt</th>
+            <th>Einheit</th>
+            <th>Einzelpreis</th>
+            <th>Menge</th>
+            <th>Summe</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{% if item['bundle_id'] %}↳ {% endif %}{{ item['name'] }}</td>
+              <td>{{ item['unit'] }}</td>
+              <td>{{ '%.2f'|format(item['unit_price_cents'] / 100) }} €</td>
+              <td>
+                <input class="mengenfeld" type="number"
+                       id="menge_{{ item['id'] }}"
+                       name="menge_{{ item['id'] }}"
+                       min="0" value="{{ item['quantity'] }}"
+                       data-product-id="{{ item['product_id'] }}"
+                       data-alt="{{ item['quantity'] }}"
+                       {% if item['bundle_id'] %}
+                         data-bundle-id="{{ item['bundle_id'] }}"
+                         data-per-person="{{ item['per_person'] or 1 }}"
+                       {% endif %}>
+              </td>
+              <td>{{ '%.2f'|format(item['quantity'] * item['unit_price_cents'] / 100) }} €</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p><small>
+        Menge auf <strong>0</strong> setzen entfernt die Position.
+        Feld leer lassen = unverändert.
+      </small></p>
+    {% else %}
+      <p>Diese Bestellung hat keine Positionen.</p>
+    {% endif %}
 
-        <label for="produktsuche">Produkt suchen</label>
-        <input id="produktsuche" type="search" autocomplete="off">
-        <div id="suchergebnisse" class="suchergebnisse"></div>
+    <h3>Position hinzufügen</h3>
 
-        <div id="neue-positionen" class="ausgewaehlte-produkte">
-          <p id="keine-neuen">Noch kein Produkt ausgewählt.</p>
-        </div>
+    <label for="produktsuche">Produkt suchen</label>
+    <input id="produktsuche" type="search" autocomplete="off">
+    <div id="suchergebnisse" class="suchergebnisse"></div>
 
-        <div class="button-gruppe">
-          <button type="submit">Speichern</button>
-          <a class="abbrechen" href="/bestelluebersicht?date={{ order['order_date'] }}">
-            Abbrechen
-          </a>
-        </div>
-      </form>
-    </main>
-    <script src="/order_edit.js"></script>
-  </body>
-</html>
+    <div id="neue-positionen" class="ausgewaehlte-produkte">
+      <p id="keine-neuen">Noch kein Produkt ausgewählt.</p>
+    </div>
+
+    <div class="button-gruppe">
+      <button type="submit">Speichern</button>
+      <a class="abbrechen" href="/bestelluebersicht?date={{ order['order_date'] }}">
+        Abbrechen
+      </a>
+    </div>
+  </form>
+{% endblock %}
+
+{% block skripte %}
+  <script src="/order_edit.js"></script>
+{% endblock %}
