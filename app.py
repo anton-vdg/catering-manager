@@ -24,6 +24,7 @@ import re
 import calendar
 from decimal import Decimal, ROUND_HALF_UP
 import os
+import hmac
 
 # Flask = das Web-Framework. Ohne Flask gäbe es keine Routen und keine Templates.
 from flask import (
