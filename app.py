@@ -25,6 +25,7 @@ import calendar
 from decimal import Decimal, ROUND_HALF_UP
 import os
 import hmac
+from contextlib import closing
 
 # Flask = das Web-Framework. Ohne Flask gäbe es keine Routen und keine Templates.
 from flask import (
@@ -63,7 +64,6 @@ DB_PATH = BASE_DIR / "data/products.db"
 BACKUP_DIR = BASE_DIR / "data/backups"
 BACKUP_PREFIX = "products_"
 BACKUP_INTERVAL_SECONDS = 5 * 60   # so oft wird geprüft, ob ein Backup nötig ist
-BACKUP_KEEP = 100                  # so viele Backups bleiben erhalten
 
 
 # ===================================================================
@@ -145,93 +145,132 @@ def init_db():
     db.close()
 
 def backup_db():
-    """
-    Legt ein Backup der Datenbank in backups/ an.
+    """Erstellt und prüft eine konsistente SQLite-Vollsicherung."""
+    BACKUP_DIR.mkdir(parents=True, exist_ok=True)
 
-    Benutzt die Backup-Funktion von SQLite (connection.backup). Die liefert
-    auch dann eine konsistente Kopie, wenn gerade jemand speichert.
-    Der Dateiname enthält die Stunde (products_2026-11-17_14.db): Gibt es
-    die Datei schon, passiert nichts, es entsteht also höchstens ein
-    Backup pro Stunde.
-
-    Rückgabe: Pfad des neuen Backups oder None, wenn keins nötig war.
-    """
-    BACKUP_DIR.mkdir(exist_ok=True)
-
-    ziel = BACKUP_DIR / f"{BACKUP_PREFIX}{datetime.now():%Y-%m-%d_%H}.db"
-    if ziel.exists():
-        return None
-
-    # Erst in eine temporäre Datei schreiben und prüfen. Erst danach wird
-    # umbenannt, damit nie ein halbes oder kaputtes Backup herumliegt.
+    # Sekunden und Mikrosekunden verhindern die bisherige Stundenbegrenzung.
+    ziel = BACKUP_DIR / (
+        f"{BACKUP_PREFIX}{datetime.now():%Y-%m-%d_%H-%M-%S-%f}.db"
+    )
     temp = ziel.with_suffix(".tmp")
-    quelle = connect_db()
+
     try:
-        kopie = sqlite3.connect(temp)
-        try:
+        # closing() schließt die SQLite-Verbindungen ausdrücklich.
+        with closing(connect_db()) as quelle, closing(
+            sqlite3.connect(temp)
+        ) as kopie:
             quelle.backup(kopie)
-            ergebnis = kopie.execute("PRAGMA integrity_check").fetchone()[0]
-        finally:
-            kopie.close()
+
+            ergebnis = kopie.execute(
+                "PRAGMA integrity_check"
+            ).fetchone()[0]
+
+            if ergebnis != "ok":
+                raise RuntimeError(f"Backup fehlerhaft: {ergebnis}")
+
+        # Erst die vollständig geprüfte Sicherung sichtbar machen.
+        temp.replace(ziel)
+
     except Exception:
         temp.unlink(missing_ok=True)
         raise
-    finally:
-        quelle.close()
 
-    if ergebnis != "ok":
-        temp.unlink(missing_ok=True)
-        raise RuntimeError(f"Backup fehlerhaft: {ergebnis}")
-
-    temp.replace(ziel)
     delete_old_backups()
     return ziel
 
 
 def delete_old_backups():
-    """
-    Löscht die ältesten Backups, sodass nur BACKUP_KEEP übrig bleiben.
-    Die Dateinamen enthalten das Datum, alphabetisch sortiert heißt
-    deshalb: älteste zuerst.
+    """Behält aktuelle Backups vollständig, ältere stündlich/täglich."""
+    backups = sorted(
+        BACKUP_DIR.glob(f"{BACKUP_PREFIX}*.db"),
+        key=lambda pfad: pfad.stat().st_mtime,
+        reverse=True,
+    )
 
-    Verwendet in: backup_db()
-    """
-    backups = sorted(BACKUP_DIR.glob(f"{BACKUP_PREFIX}*.db"))
-    for alt in backups[:-BACKUP_KEEP]:
-        alt.unlink(missing_ok=True)
-
-
-def backup_needed():
-    """
-    True, wenn die Datenbank neuer ist als das letzte Backup (oder es
-    noch keins gibt). So entstehen keine Backups, wenn nichts passiert ist.
-
-    Verwendet in: backup_loop()
-    """
-    backups = sorted(BACKUP_DIR.glob(f"{BACKUP_PREFIX}*.db"))
     if not backups:
-        return True
-    return DB_PATH.stat().st_mtime > backups[-1].stat().st_mtime
+        return
+
+    jetzt = time.time()
+
+    # Mindestens die neueste Sicherung bleibt immer erhalten.
+    behalten = {backups[0]}
+    belegte_gruppen = set()
+
+    for pfad in backups:
+        zeitstempel = pfad.stat().st_mtime
+        alter = jetzt - zeitstempel
+
+        if alter <= 24 * 60 * 60:
+            behalten.add(pfad)
+            continue
+
+        zeit = datetime.fromtimestamp(zeitstempel)
+
+        if alter <= 7 * 24 * 60 * 60:
+            gruppe = ("stunde", zeit.strftime("%Y-%m-%d_%H"))
+        elif alter <= 30 * 24 * 60 * 60:
+            gruppe = ("tag", zeit.strftime("%Y-%m-%d"))
+        else:
+            continue
+
+        # Die Liste ist neueste zuerst sortiert.
+        if gruppe not in belegte_gruppen:
+            belegte_gruppen.add(gruppe)
+            behalten.add(pfad)
+
+    for pfad in backups:
+        if pfad not in behalten:
+            pfad.unlink(missing_ok=True)
+
+
+def backup_needed(aktuelle_version, gesicherte_version):
+    """Sichert beim Start, bei Änderungen oder fehlenden Backups."""
+    return (
+        gesicherte_version is None
+        or aktuelle_version != gesicherte_version
+        or not any(BACKUP_DIR.glob(f"{BACKUP_PREFIX}*.db"))
+    )
 
 
 def backup_loop():
-    """
-    Läuft endlos im Hintergrund (eigener Thread) und sichert die
-    Datenbank, sobald sie sich geändert hat.
+    """Prüft alle fünf Minuten auf Änderungen und bereinigt Backups."""
+    beobachter = None
+    gesicherte_version = None
 
-    Ein Fehler (z. B. Platte voll) soll die App nicht stoppen: er wird
-    ausgegeben, und der nächste Durchlauf versucht es erneut.
-
-    Gestartet von: Abschnitt 11 (Start)
-    """
     while True:
         try:
-            if backup_needed():
+            if beobachter is None:
+                beobachter = connect_db()
+                gesicherte_version = None
+
+            # data_version muss auf derselben Verbindung verglichen werden.
+            # Sie erkennt Änderungen durch andere Datenbankverbindungen.
+            aktuelle_version = beobachter.execute(
+                "PRAGMA data_version"
+            ).fetchone()[0]
+
+            if backup_needed(aktuelle_version, gesicherte_version):
                 ziel = backup_db()
-                if ziel:
-                    print(f"Backup angelegt: {ziel.name}")
+
+                # Version VOR der Sicherung merken: Änderungen während
+                # des Backups lösen beim nächsten Durchlauf erneut eines aus.
+                gesicherte_version = aktuelle_version
+                print(f"Backup angelegt: {ziel.name}")
+            else:
+                # Auch ohne Änderungen altern vorhandene Sicherungen.
+                delete_old_backups()
+
         except Exception as fehler:
-            print(f"Backup fehlgeschlagen: {fehler}")
+            print(f"Backup oder Bereinigung fehlgeschlagen: {fehler}")
+
+            # Nach einem Fehler mit einer frischen Verbindung weiterarbeiten.
+            if beobachter is not None:
+                try:
+                    beobachter.close()
+                except sqlite3.Error:
+                    pass
+                beobachter = None
+
         time.sleep(BACKUP_INTERVAL_SECONDS)
 
 
