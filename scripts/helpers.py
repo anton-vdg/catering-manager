@@ -66,12 +66,13 @@ def week_range(datum):
     return montag, sonntag
 
 
-def resolve_ansicht(modus, datum_text):
+def resolve_ansicht(modus, datum_text, ganze_woche=False):
     """Bestimmt Zeitraum, Navigation und Beschriftung einer Auswertung."""
     if modus not in ("tag", "woche", "monat", "jahr"):
         modus = "woche"
 
     heute = date.today()
+    ist_laufende_woche = False
 
     try:
         datum = date.fromisoformat(datum_text)
@@ -91,9 +92,14 @@ def resolve_ansicht(modus, datum_text):
 
     elif modus == "woche":
         montag, sonntag = week_range(datum)
+        ist_laufende_woche = montag <= heute <= sonntag and heute > montag
 
-        # In der laufenden Woche vergangene Tage ausblenden.
-        start = heute if montag <= heute <= sonntag else montag
+        # In der laufenden Woche standardmäßig ab heute, optional ganze Woche.
+        start = (
+            heute
+            if ist_laufende_woche and not ganze_woche
+            else montag
+        )
         ende = sonntag
 
         vorherige = montag - timedelta(days=7)
@@ -143,4 +149,6 @@ def resolve_ansicht(modus, datum_text):
         "naechste": naechste,
         "zeitraum": zeitraum,
         "dateiname": dateiname,
+        "ist_laufende_woche": ist_laufende_woche,
+        "ganze_woche": bool(ganze_woche),
     }

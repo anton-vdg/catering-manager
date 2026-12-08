@@ -6,7 +6,6 @@ from datetime import date
 
 from flask import (
     redirect,
-    render_template,
     request,
     send_file,
     url_for,
@@ -48,7 +47,36 @@ def get_week_summary(start, ende):
             (start, ende),
         ).fetchone()[0]
 
-    return rows, bestellungen
+        steuer_rows = connection.execute(
+            """
+            SELECT oi.tax_rate,
+                   SUM(oi.quantity * oi.unit_price_cents) AS brutto_cents
+            FROM order_items oi
+            JOIN orders o ON o.id = oi.order_id
+            WHERE o.order_date BETWEEN ? AND ?
+            GROUP BY oi.tax_rate
+            """,
+            (start, ende),
+        ).fetchall()
+
+    brutto_nach_satz = {
+        row["tax_rate"]: row["brutto_cents"] or 0
+        for row in steuer_rows
+    }
+    brutto_7 = brutto_nach_satz.get(7, 0)
+    brutto_19 = brutto_nach_satz.get(19, 0)
+    mwst_7 = round(brutto_7 * 7 / 107)
+    mwst_19 = round(brutto_19 * 19 / 119)
+
+    steuern = {
+        "brutto_7_cents": brutto_7,
+        "brutto_19_cents": brutto_19,
+        "mwst_7_cents": mwst_7,
+        "mwst_19_cents": mwst_19,
+        "mwst_gesamt_cents": mwst_7 + mwst_19,
+    }
+
+    return rows, bestellungen, steuern
 
 
 def get_week_positions(start, ende):
@@ -136,51 +164,36 @@ def get_week_categories(start, ende):
 
 
 def ansicht():
-    """Zeigt die gewählte Tages-, Wochen-, Monats- oder Jahresansicht."""
-    zeitraum = resolve_ansicht(
-        request.args.get("modus"),
-        request.args.get(
-            "date",
-            date.today().isoformat(),
-        ),
-    )
+    """Leitet die bisherige URL /ansicht auf die gemeinsame Seite um."""
+    modus = request.args.get("modus", "woche")
+    params = {"modus": modus}
 
-    start = zeitraum["start"].isoformat()
-    ende = zeitraum["ende"].isoformat()
+    if request.args.get("date"):
+        params["date"] = request.args.get("date")
+    if request.args.get("ganze_woche") == "1":
+        params["ganze_woche"] = "1"
+    if modus == "tag":
+        params["darstellung"] = "kueche"
 
-    rows, bestellungen = get_week_summary(start, ende)
-    gesamt_cents = sum(
-        row["total_cents"]
-        for row in rows
-    )
-
-    return render_template(
-        "ansicht.html",
-        modus=zeitraum["modus"],
-        selected_date=zeitraum["datum"].isoformat(),
-        zeitraum=zeitraum["zeitraum"],
-        kategorien=get_week_categories(start, ende),
-        bestellungen=bestellungen,
-        gesamt_cents=gesamt_cents,
-        vorherige=zeitraum["vorherige"].isoformat(),
-        naechste=zeitraum["naechste"].isoformat(),
-    )
+    return redirect(url_for("day_view", **params))
 
 
 def ansicht_pdf():
     """Liefert ein A4-PDF der Tages- oder Wochenansicht."""
+    ganze_woche = request.args.get("ganze_woche") == "1"
     zeitraum = resolve_ansicht(
         request.args.get("modus"),
         request.args.get(
             "date",
             date.today().isoformat(),
         ),
+        ganze_woche=ganze_woche,
     )
 
     if zeitraum["modus"] in ("monat", "jahr"):
         return redirect(
             url_for(
-                "ansicht",
+                "day_view",
                 modus=zeitraum["modus"],
                 date=zeitraum["datum"].isoformat(),
             )
@@ -217,5 +230,9 @@ def register_routes(app):
     )
     app.add_url_rule(
         "/ansicht/pdf",
+        view_func=ansicht_pdf,
+    )
+    app.add_url_rule(
+        "/bestellungen/pdf",
         view_func=ansicht_pdf,
     )

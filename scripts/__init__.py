@@ -4,6 +4,7 @@ from flask import Flask
 
 from .auth import zugangsschutz
 from .config import BASE_DIR
+from .helpers import euro
 from .pdfs import register_pdf_fonts
 
 
@@ -14,6 +15,8 @@ def create_app():
         template_folder=str(BASE_DIR / "templates"),
         static_folder=str(BASE_DIR / "static"),
     )
+
+    app.jinja_env.filters["euro"] = euro
 
     # Gilt für alle Seiten, APIs und statischen Dateien.
     app.before_request(zugangsschutz)

@@ -18,6 +18,7 @@
 // querySelector("#id") sucht das Element mit id="id".
 // Einmal suchen reicht – danach ist es in der Variablen gespeichert.
 const orderForm = document.querySelector("#order-form");
+const submitButton = orderForm.querySelector('button[type="submit"]');
 const searchInput = document.querySelector("#produktsuche");
 const searchResults = document.querySelector("#suchergebnisse");
 const orderItems = document.querySelector("#bestellpositionen");
@@ -141,9 +142,14 @@ function scaleBundleParts(bundle) {
 // 4. Produktsuche
 // ---------------------------------------------------------------------
 
+let productRequestId = 0;
+let productSearchTimer = null;
+
 // "input" feuert bei jedem Tastendruck im Suchfeld.
-searchInput.addEventListener("input", async () => {
+searchInput.addEventListener("input", () => {
   const searchTerm = searchInput.value.trim();
+  const requestId = ++productRequestId;
+  clearTimeout(productSearchTimer);
 
   // Leeres Feld: alte Treffer löschen und fertig.
   if (!searchTerm) {
@@ -151,20 +157,33 @@ searchInput.addEventListener("input", async () => {
     return;
   }
 
-  // encodeURIComponent macht Sonderzeichen URL-sicher (z. B. "&" oder "ü").
-  // await wartet, bis Python geantwortet hat. Deshalb ist die Funktion async.
-  const response = await fetch(
-    `/api/products?query=${encodeURIComponent(searchTerm)}`
-  );
+  productSearchTimer = setTimeout(async () => {
+    try {
+      // encodeURIComponent macht Sonderzeichen URL-sicher (z. B. "&" oder "ü").
+      const response = await fetch(
+        `/api/products?query=${encodeURIComponent(searchTerm)}`
+      );
 
-  if (!response.ok) {
-    searchResults.textContent = "Suche fehlgeschlagen.";
-    return;
-  }
+      if (requestId !== productRequestId) {
+        return;
+      }
 
-  // .json() verwandelt die Antwort in eine JavaScript-Liste.
-  const products = await response.json();
-  showSearchResults(products);
+      if (!response.ok) {
+        searchResults.textContent = "Suche fehlgeschlagen.";
+        return;
+      }
+
+      const products = await response.json();
+      if (requestId !== productRequestId) {
+        return;
+      }
+      showSearchResults(products);
+    } catch {
+      if (requestId === productRequestId) {
+        searchResults.textContent = "Suche fehlgeschlagen (keine Verbindung).";
+      }
+    }
+  }, 150);
 });
 
 function showSearchResults(products) {
@@ -303,10 +322,20 @@ function showOrderItems() {
 // 6. Absenden
 // ---------------------------------------------------------------------
 
+let isSubmitting = false;
+
 orderForm.addEventListener("submit", async (event) => {
   // Verhindert das normale Absenden (Seite neu laden).
   event.preventDefault();
 
+  if (isSubmitting) {
+    return;
+  }
+
+  isSubmitting = true;
+  if (submitButton) {
+    submitButton.disabled = true;
+  }
   saveHint.textContent = "";
 
   const selectedFulfillment = document.querySelector('input[name="art"]:checked');
@@ -331,27 +360,41 @@ orderForm.addEventListener("submit", async (event) => {
     })),
   };
 
-  const response = await fetch("/api/orders", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(orderData),
-  });
+  try {
+    const response = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(orderData),
+    });
 
-  const result = await response.json();
+    let result = {};
+    try {
+      result = await response.json();
+    } catch {
+      result = {};
+    }
 
-  // Alles außerhalb 200–299 ist ein Fehler.
-  if (!response.ok) {
-    saveHint.textContent = result.error || "Speichern fehlgeschlagen.";
-    return;
+    // Alles außerhalb 200–299 ist ein Fehler.
+    if (!response.ok) {
+      saveHint.textContent = result.error || "Speichern fehlgeschlagen.";
+      return;
+    }
+
+    // Erfolg: Formular leeren und Auswahl zurücksetzen.
+    saveHint.textContent = `Bestellung Nr. ${result.order_id} wurde gespeichert.`;
+    orderForm.reset();
+    updateAddressRequired();
+    selectedProducts.clear();
+    searchResults.replaceChildren();
+    showOrderItems();   // setzt die Summen wieder auf 0,00 €
+  } catch {
+    saveHint.textContent = "Verbindung zum Server fehlgeschlagen.";
+  } finally {
+    isSubmitting = false;
+    if (submitButton) {
+      submitButton.disabled = false;
+    }
   }
-
-  // Erfolg: Formular leeren und Auswahl zurücksetzen.
-  saveHint.textContent = `Bestellung Nr. ${result.order_id} wurde gespeichert.`;
-  orderForm.reset();
-  updateAddressRequired();
-  selectedProducts.clear();
-  searchResults.replaceChildren();
-  showOrderItems();   // setzt die Summen wieder auf 0,00 €
 });
 
 // ---------------------------------------------------------------------
@@ -367,33 +410,42 @@ const customerResults = document.querySelector("#kundenvorschlaege");
 // Zählt die Anfragen hoch. Antworten, die zu spät kommen (weil schon
 // weitergetippt wurde), werden verworfen, sonst erscheinen alte Treffer.
 let customerRequestId = 0;
+let customerSearchTimer = null;
 
-customerInput.addEventListener("input", async () => {
+customerInput.addEventListener("input", () => {
   const searchTerm = customerInput.value.trim();
   const requestId = ++customerRequestId;
+  clearTimeout(customerSearchTimer);
 
   if (!searchTerm) {
     customerResults.replaceChildren();
     return;
   }
 
-  const response = await fetch(
-    `/api/customers?query=${encodeURIComponent(searchTerm)}`
-  );
-  if (!response.ok) {
-    return;
-  }
+  customerSearchTimer = setTimeout(async () => {
+    try {
+      const response = await fetch(
+        `/api/customers?query=${encodeURIComponent(searchTerm)}`
+      );
+      if (!response.ok || requestId !== customerRequestId) {
+        return;
+      }
 
-  const customers = await response.json();
-  if (requestId !== customerRequestId) {
-    return;   // inzwischen wurde weitergetippt
-  }
-  showCustomerSuggestions(customers);
+      const customers = await response.json();
+      if (requestId !== customerRequestId) {
+        return;   // inzwischen wurde weitergetippt
+      }
+      showCustomerSuggestions(customers);
+    } catch {
+      // Bei Verbindungsfehler Vorschläge einfach nicht anzeigen.
+    }
+  }, 150);
 });
 
 // Escape schließt die Vorschlagsliste.
 customerInput.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
+    clearTimeout(customerSearchTimer);
     customerRequestId++;
     customerResults.replaceChildren();
   }

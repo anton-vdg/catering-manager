@@ -16,16 +16,17 @@ from ..database import connect_db
 
 def search_customers(search_term):
     """Sucht Kunden anhand des Anfangs eines Namenswortes."""
+    term = search_term.lower()
     with closing(connect_db()) as connection:
         return connection.execute(
             """
             SELECT id, name, address, phone, notes
             FROM customers
-            WHERE name LIKE ? OR name LIKE ?
+            WHERE lower(name) LIKE ? OR lower(name) LIKE ?
             ORDER BY name
             LIMIT 8
             """,
-            (f"{search_term}%", f"% {search_term}%"),
+            (f"{term}%", f"% {term}%"),
         ).fetchall()
 
 
@@ -33,16 +34,16 @@ def get_customers(search_term=""):
     """Liest Kunden, optional mit Suche in allen relevanten Feldern."""
     with closing(connect_db()) as connection:
         if search_term:
-            muster = f"%{search_term}%"
+            muster = f"%{search_term.lower()}%"
 
             return connection.execute(
                 """
                 SELECT id, name, phone, address, notes
                 FROM customers
-                WHERE name LIKE ?
-                   OR phone LIKE ?
-                   OR address LIKE ?
-                   OR notes LIKE ?
+                WHERE lower(name) LIKE ?
+                   OR lower(phone) LIKE ?
+                   OR lower(address) LIKE ?
+                   OR lower(notes) LIKE ?
                 ORDER BY name
                 """,
                 (muster, muster, muster, muster),

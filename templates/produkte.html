@@ -110,6 +110,17 @@
   <div class="card-body">
     <form class="filter-bar" method="get" action="/produkte">
       <div class="field">
+        <label for="q">Suche</label>
+        <input
+          id="q"
+          name="q"
+          type="search"
+          value="{{ search_term }}"
+          placeholder="Produktname eingeben"
+        >
+      </div>
+
+      <div class="field">
         <label for="kategorie">Kategorie</label>
         <select id="kategorie" name="kategorie">
           <option value="">Alle Kategorien</option>
@@ -125,6 +136,10 @@
       </div>
 
       <button class="button button-secondary" type="submit">Filtern</button>
+
+      {% if search_term or selected_category %}
+        <a class="button button-secondary" href="/produkte">Zurücksetzen</a>
+      {% endif %}
     </form>
   </div>
 </section>
@@ -157,7 +172,7 @@
                   {% if product['price_cents'] == 0 %}
                     Auf Anfrage
                   {% else %}
-                    {{ '%.2f'|format(product['price_cents'] / 100) }} €
+                    {{ product['price_cents']|euro }}
                   {% endif %}
                 </td>
 
@@ -217,7 +232,9 @@
   <div class="empty-state">
     <h3>Keine Produkte gefunden</h3>
     <p>
-      {% if selected_category %}
+      {% if search_term %}
+        Für „{{ search_term }}“ gibt es keinen passenden Treffer.
+      {% elif selected_category %}
         In dieser Kategorie sind keine sichtbaren Produkte vorhanden.
       {% else %}
         Es sind noch keine sichtbaren Produkte gespeichert.

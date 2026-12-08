@@ -1,13 +1,24 @@
 {% extends "base.html" %}
 
-{% block titel %}Bestellübersicht – Catering Manager{% endblock %}
+{% set nur_summen = modus in ['monat', 'jahr'] %}
+{% set zeige_bestellkarten = search_term or modus == 'kommende' or (modus in ['tag', 'woche'] and darstellung == 'bestellungen') %}
+
+{% block titel %}Bestellungen – Catering Manager{% endblock %}
 
 {% block inhalt %}
 <div class="page-heading">
   <div>
-    <span class="eyebrow">Bestellungen</span>
-    <h1>Bestellübersicht</h1>
-    <p>Alle Bestellungen für den ausgewählten Tag.</p>
+    <span class="eyebrow">Überblick</span>
+    <h1>Bestellungen</h1>
+    <p>
+      {% if search_term %}
+        Suchergebnisse für „{{ search_term }}“.
+      {% elif modus == 'kommende' %}
+        Alle kommenden Bestellungen ab heute.
+      {% else %}
+        Bestellungen, Küchenplanung und Umsatz für {{ zeitraum }}.
+      {% endif %}
+    </p>
   </div>
 
   <a class="button button-primary" href="/">
@@ -20,141 +31,413 @@
 {% endif %}
 
 <section class="card">
-  <div class="card-body">
-    <form class="filter-bar" method="get" action="/bestelluebersicht">
+  <div class="card-body form-grid">
+    <nav class="tabs" aria-label="Zeitraum auswählen">
+      <a
+        href="/bestellungen?modus=kommende"
+        class="{{ 'active' if not search_term and modus == 'kommende' else '' }}"
+        {% if not search_term and modus == 'kommende' %}aria-current="page"{% endif %}
+      >Kommende</a>
+
+      <a
+        href="/bestellungen?modus=tag&date={{ selected_date }}"
+        class="{{ 'active' if not search_term and modus == 'tag' else '' }}"
+        {% if not search_term and modus == 'tag' %}aria-current="page"{% endif %}
+      >Tag</a>
+
+      <a
+        href="/bestellungen?modus=woche&date={{ selected_date }}"
+        class="{{ 'active' if not search_term and modus == 'woche' else '' }}"
+        {% if not search_term and modus == 'woche' %}aria-current="page"{% endif %}
+      >Woche</a>
+
+      <a
+        href="/bestellungen?modus=monat&date={{ selected_date }}"
+        class="{{ 'active' if not search_term and modus == 'monat' else '' }}"
+        {% if not search_term and modus == 'monat' %}aria-current="page"{% endif %}
+      >Monat</a>
+
+      <a
+        href="/bestellungen?modus=jahr&date={{ selected_date }}"
+        class="{{ 'active' if not search_term and modus == 'jahr' else '' }}"
+        {% if not search_term and modus == 'jahr' %}aria-current="page"{% endif %}
+      >Jahr</a>
+    </nav>
+
+    <form class="filter-bar" method="get" action="/bestellungen">
       <div class="field">
-        <label for="date">Datum auswählen</label>
-        <input id="date" name="date" type="date" value="{{ selected_date }}">
+        <label for="q">Bestellung suchen</label>
+        <input
+          id="q"
+          name="q"
+          type="search"
+          value="{{ search_term }}"
+          placeholder="Name, Telefon, Adresse oder Nr."
+        >
       </div>
 
-      <button class="button button-primary" type="submit">Anzeigen</button>
+      <button class="button button-secondary" type="submit">Suchen</button>
+
+      {% if search_term %}
+        <a class="button button-secondary" href="/bestellungen?modus=tag&date={{ selected_date }}">
+          Zurücksetzen
+        </a>
+      {% endif %}
     </form>
 
-    <div class="period-nav">
-      <a
-        class="button button-secondary"
-        href="/bestelluebersicht?date={{ vorheriger_tag }}"
-      >
-        ← Vorheriger Tag
-      </a>
+    {% if not search_term and modus != 'kommende' %}
+      <form class="filter-bar" method="get" action="/bestellungen">
+        <input type="hidden" name="modus" value="{{ modus }}">
+        {% if modus in ['tag', 'woche'] %}
+          <input type="hidden" name="darstellung" value="{{ darstellung }}">
+        {% endif %}
+        {% if ganze_woche %}
+          <input type="hidden" name="ganze_woche" value="1">
+        {% endif %}
 
-      <span class="period-label">{{ selected_date }}</span>
+        <div class="field">
+          <label for="date">
+            {% if modus == 'tag' %}
+              Datum
+            {% elif modus == 'woche' %}
+              Woche enthält Tag
+            {% elif modus == 'monat' %}
+              Monat enthält Tag
+            {% else %}
+              Jahr enthält Tag
+            {% endif %}
+          </label>
+          <input id="date" name="date" type="date" value="{{ selected_date }}">
+        </div>
 
-      <a
-        class="button button-secondary"
-        href="/bestelluebersicht?date={{ naechster_tag }}"
-      >
-        Nächster Tag →
-      </a>
-    </div>
+        <button class="button button-primary" type="submit">Anzeigen</button>
+        <a
+          class="button button-secondary"
+          href="/bestellungen?modus={{ modus }}&date={{ heute }}{% if modus in ['tag', 'woche'] %}&darstellung={{ darstellung }}{% endif %}{% if ganze_woche %}&ganze_woche=1{% endif %}"
+        >Heute</a>
+      </form>
+
+      {% if ist_laufende_woche %}
+        <div class="button-gruppe">
+          <span class="muted">Laufende Woche:</span>
+          <a
+            class="button {{ 'button-primary' if not ganze_woche else 'button-secondary' }}"
+            href="/bestellungen?modus=woche&date={{ selected_date }}&darstellung={{ darstellung }}"
+          >Ab heute</a>
+          <a
+            class="button {{ 'button-primary' if ganze_woche else 'button-secondary' }}"
+            href="/bestellungen?modus=woche&date={{ selected_date }}&darstellung={{ darstellung }}&ganze_woche=1"
+          >Ganze Woche</a>
+        </div>
+      {% endif %}
+
+      <div class="period-nav">
+        <a
+          class="button button-secondary"
+          href="/bestellungen?modus={{ modus }}&date={{ vorherige }}{% if modus in ['tag', 'woche'] %}&darstellung={{ darstellung }}{% endif %}"
+        >
+          ← {{ 'Vorheriger Tag' if modus == 'tag'
+               else 'Vorherige Woche' if modus == 'woche'
+               else 'Vorheriger Monat' if modus == 'monat'
+               else 'Vorheriges Jahr' }}
+        </a>
+
+        <strong class="period-label">{{ zeitraum }}</strong>
+
+        <a
+          class="button button-secondary"
+          href="/bestellungen?modus={{ modus }}&date={{ naechste }}{% if modus in ['tag', 'woche'] %}&darstellung={{ darstellung }}{% endif %}"
+        >
+          {{ 'Nächster Tag' if modus == 'tag'
+             else 'Nächste Woche' if modus == 'woche'
+             else 'Nächster Monat' if modus == 'monat'
+             else 'Nächstes Jahr' }} →
+        </a>
+      </div>
+    {% endif %}
   </div>
 </section>
 
+{% if not search_term and modus != 'kommende' %}
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span>Bestellungen</span>
+      <strong>{{ bestellungen }}</strong>
+    </div>
+
+    <div class="stat-card">
+      <span>Umsatz (brutto)</span>
+      <strong>{{ gesamt_cents|euro }}</strong>
+      <small>MwSt. gesamt: {{ steuern['mwst_gesamt_cents']|euro }}</small>
+    </div>
+
+    <div class="stat-card">
+      <span>MwSt. 7 %</span>
+      <strong>{{ steuern['mwst_7_cents']|euro }}</strong>
+      <small>aus {{ steuern['brutto_7_cents']|euro }} brutto</small>
+    </div>
+
+    <div class="stat-card">
+      <span>MwSt. 19 %</span>
+      <strong>{{ steuern['mwst_19_cents']|euro }}</strong>
+      <small>aus {{ steuern['brutto_19_cents']|euro }} brutto</small>
+    </div>
+  </div>
+{% endif %}
+
 <div class="section-heading">
   <div>
-    <h2>Bestellungen</h2>
-    <p>{{ orders|length }} Bestellung{{ '' if orders|length == 1 else 'en' }}</p>
+    <h2>
+      {% if search_term %}
+        Suchergebnisse
+      {% elif modus == 'kommende' %}
+        Kommende Bestellungen
+      {% elif zeige_bestellkarten %}
+        Bestellungen
+      {% else %}
+        Produktübersicht
+      {% endif %}
+    </h2>
+    <p>
+      {% if zeige_bestellkarten %}
+        {{ orders|length }} Bestellung{{ '' if orders|length == 1 else 'en' }}
+      {% else %}
+        Zeitraum: {{ zeitraum }}
+      {% endif %}
+    </p>
   </div>
+
+  {% if not search_term and modus in ['tag', 'woche'] %}
+    <div class="button-gruppe">
+      <a
+        class="button {{ 'button-primary' if darstellung == 'bestellungen' else 'button-secondary' }}"
+        href="/bestellungen?modus={{ modus }}&date={{ selected_date }}&darstellung=bestellungen{% if ganze_woche %}&ganze_woche=1{% endif %}"
+      >Bestellungen</a>
+
+      <a
+        class="button {{ 'button-primary' if darstellung == 'kueche' else 'button-secondary' }}"
+        href="/bestellungen?modus={{ modus }}&date={{ selected_date }}&darstellung=kueche{% if ganze_woche %}&ganze_woche=1{% endif %}"
+      >Küche (Produkte)</a>
+
+      <form method="get" action="/bestellungen/pdf" target="_blank">
+        <input type="hidden" name="modus" value="{{ modus }}">
+        <input type="hidden" name="date" value="{{ selected_date }}">
+        {% if ganze_woche %}
+          <input type="hidden" name="ganze_woche" value="1">
+        {% endif %}
+        <button class="button button-secondary" type="submit">
+          📄 Küchenliste (PDF)
+        </button>
+      </form>
+    </div>
+  {% endif %}
 </div>
 
-{% if orders %}
-  <section class="bestellungen" aria-label="Bestellungen des ausgewählten Tages">
-    {% for order in orders %}
-      <article class="bestellung">
-        <div class="bestellung-header">
-          <div>
-            <span class="badge">
-              {{ 'Abholung' if order['fulfillment_type'] == 'abholung' else 'Lieferung' }}
-            </span>
-            <h3>{{ order['customer_name'] }}</h3>
-          </div>
+{% if zeige_bestellkarten %}
+  {% if orders %}
+    <section class="bestellungen" aria-label="Bestellungen">
+      {% for order in orders %}
+        <article class="bestellung">
+          <div class="bestellung-header">
+            <div>
+              <span class="badge">
+                {{ 'Abholung' if order['fulfillment_type'] == 'abholung' else 'Lieferung' }}
+              </span>
+              <h3>{{ order['customer_name'] }}</h3>
+            </div>
 
-          <strong class="order-time">{{ order['order_time'] }} Uhr</strong>
-        </div>
-
-        <div class="bestellung-details">
-          {% if order['delivery_address'] %}
-            <p><strong>Adresse:</strong> {{ order['delivery_address'] }}</p>
-          {% endif %}
-
-          {% if order['customer_phone'] %}
-            <p><strong>Telefon:</strong> {{ order['customer_phone'] }}</p>
-          {% endif %}
-
-          {% if order['notes'] %}
-            <p class="notiz"><strong>Notiz:</strong> {{ order['notes'] }}</p>
-          {% endif %}
-        </div>
-
-        <h4>Positionen</h4>
-        <ul class="order-list">
-          {% for item in order['items'] %}
-            <li>
-              {{ item['quantity'] }} × {{ item['name'] }}
-
-              {% if item['bundle_id'] %}
-                <small>(im Büfett enthalten)</small>
-              {% elif item['unit_price_cents'] == 0 %}
-                <small>(Preis auf Anfrage)</small>
-              {% else %}
-                <small>
-                  ({{ '%.2f'|format(item['unit_price_cents'] / 100) }}
-                  € pro {{ item['unit'] }})
-                </small>
+            <strong class="order-time">
+              {% if search_term or modus != 'tag' %}
+                {{ order['date_label'] }} ·
               {% endif %}
-            </li>
-          {% endfor %}
-        </ul>
-
-        <div class="bestellung-footer">
-          <strong class="gesamtbetrag">
-            Gesamt: {{ '%.2f'|format(order['total_cents'] / 100) }} €
-          </strong>
-
-          <div class="button-gruppe">
-            <a
-              class="icon-button"
-              href="{{ url_for('order_bearbeiten', order_id=order['id']) }}"
-              title="Bestellung bearbeiten"
-              aria-label="Bestellung von {{ order['customer_name'] }} bearbeiten"
-            >✏️</a>
-
-            <form
-              method="get"
-              action="{{ url_for('order_pdf', order_id=order['id']) }}"
-              target="_blank"
-            >
-              <button
-                class="icon-button"
-                type="submit"
-                title="PDF öffnen"
-                aria-label="PDF für {{ order['customer_name'] }} öffnen"
-              >📄</button>
-            </form>
-
-            <form
-              method="post"
-              action="{{ url_for('delete_order', order_id=order['id']) }}"
-              onsubmit="return confirm('Diese Bestellung wirklich löschen?')"
-            >
-              <input type="hidden" name="date" value="{{ selected_date }}">
-              <button
-                class="icon-button icon-button-danger"
-                type="submit"
-                title="Bestellung löschen"
-                aria-label="Bestellung von {{ order['customer_name'] }} löschen"
-              >🗑️</button>
-            </form>
+              {{ order['order_time'] }} Uhr
+            </strong>
           </div>
-        </div>
-      </article>
-    {% endfor %}
-  </section>
+
+          <div class="bestellung-details">
+            {% if order['delivery_address'] %}
+              <p><strong>Adresse:</strong> {{ order['delivery_address'] }}</p>
+            {% endif %}
+
+            {% if order['customer_phone'] %}
+              <p><strong>Telefon:</strong> {{ order['customer_phone'] }}</p>
+            {% endif %}
+
+            {% if order['notes'] %}
+              <p class="notiz"><strong>Notiz:</strong> {{ order['notes'] }}</p>
+            {% endif %}
+          </div>
+
+          <h4>Positionen</h4>
+          <ul class="order-list">
+            {% for item in order['items'] %}
+              <li>
+                {{ item['quantity'] }} × {{ item['name'] }}
+
+                {% if item['bundle_id'] %}
+                  <small>(im Büfett enthalten)</small>
+                {% elif item['unit_price_cents'] == 0 %}
+                  <small>(Preis auf Anfrage)</small>
+                {% else %}
+                  <small>
+                    ({{ item['unit_price_cents']|euro }} pro {{ item['unit'] }})
+                  </small>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+
+          <div class="bestellung-footer">
+            <strong class="gesamtbetrag">
+              Gesamt: {{ order['total_cents']|euro }}
+            </strong>
+
+            <div class="button-gruppe">
+              <a
+                class="icon-button"
+                href="{{ url_for('order_bearbeiten', order_id=order['id']) }}"
+                title="Bestellung bearbeiten"
+                aria-label="Bestellung von {{ order['customer_name'] }} bearbeiten"
+              >✏️</a>
+
+              <form
+                method="get"
+                action="{{ url_for('order_pdf', order_id=order['id']) }}"
+                target="_blank"
+              >
+                <button
+                  class="icon-button"
+                  type="submit"
+                  title="PDF öffnen"
+                  aria-label="PDF für {{ order['customer_name'] }} öffnen"
+                >📄</button>
+              </form>
+
+              <form
+                method="post"
+                action="{{ url_for('delete_order', order_id=order['id']) }}"
+                onsubmit="return confirm('Diese Bestellung wirklich löschen?')"
+              >
+                <input type="hidden" name="modus" value="{{ modus }}">
+                <input type="hidden" name="date" value="{{ selected_date }}">
+                {% if modus in ['tag', 'woche'] %}
+                  <input type="hidden" name="darstellung" value="{{ darstellung }}">
+                {% endif %}
+                {% if ganze_woche %}
+                  <input type="hidden" name="ganze_woche" value="1">
+                {% endif %}
+                {% if search_term %}
+                  <input type="hidden" name="q" value="{{ search_term }}">
+                {% endif %}
+                <button
+                  class="icon-button icon-button-danger"
+                  type="submit"
+                  title="Bestellung löschen"
+                  aria-label="Bestellung von {{ order['customer_name'] }} löschen"
+                >🗑️</button>
+              </form>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+  {% else %}
+    <div class="empty-state">
+      <h3>Keine Bestellungen</h3>
+      <p>
+        {% if search_term %}
+          Für „{{ search_term }}“ wurden keine Bestellungen gefunden.
+        {% elif modus == 'kommende' %}
+          Es sind aktuell keine kommenden Bestellungen gespeichert.
+        {% else %}
+          In diesem Zeitraum gibt es noch keine Bestellungen.
+        {% endif %}
+      </p>
+      <a class="button button-secondary" href="/">Bestellung anlegen</a>
+    </div>
+  {% endif %}
 {% else %}
-  <div class="empty-state">
-    <h3>Keine Bestellungen</h3>
-    <p>Für dieses Datum sind noch keine Bestellungen gespeichert.</p>
-    <a class="button button-secondary" href="/">Bestellung anlegen</a>
-  </div>
+  {% if kategorien %}
+    {% for kategorie in kategorien %}
+      <section class="card data-section">
+        <div class="section-card-header">
+          <h3>{{ kategorie['name'] }}</h3>
+        </div>
+
+        <div class="table-scroll">
+          {% if nur_summen %}
+            <table>
+              <thead>
+                <tr>
+                  <th>Produkt</th>
+                  <th>Gesamt</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {% for p in kategorie['produkte'] %}
+                  <tr>
+                    <td>{{ p['name'] }}</td>
+                    <td>{{ p['total'] }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% else %}
+            <table>
+              <thead>
+                <tr>
+                  <th>Kundenname</th>
+                  <th>Tag</th>
+                  <th>Uhrzeit</th>
+                  {% if kategorie['mit_kg'] %}<th>kg</th>{% endif %}
+                  <th>Anzahl</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {% for p in kategorie['produkte'] %}
+                  <tr class="produktzeile">
+                    <td colspan="{{ 5 if kategorie['mit_kg'] else 4 }}">
+                      {{ p['name'] }}
+                    </td>
+                  </tr>
+
+                  {% for pos in p['positionen'] %}
+                    <tr>
+                      <td>{{ pos['kunde'] }}</td>
+                      <td>{{ pos['tag'] }}</td>
+                      <td>{{ pos['uhrzeit'] }} Uhr</td>
+
+                      {% if kategorie['mit_kg'] %}
+                        <td>{{ p['kg'] }}</td>
+                      {% endif %}
+
+                      <td>
+                        {{ pos['anzahl'] }}
+                        {% if pos['im_buefett'] %}
+                          <small>(im Büfett)</small>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+
+                  <tr class="gesamtzeile">
+                    <td colspan="{{ 4 if kategorie['mit_kg'] else 3 }}">Gesamt</td>
+                    <td>{{ p['total'] }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          {% endif %}
+        </div>
+      </section>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      <h3>Keine Bestellungen</h3>
+      <p>In diesem Zeitraum gibt es noch keine Bestellungen.</p>
+    </div>
+  {% endif %}
 {% endif %}
 {% endblock %}

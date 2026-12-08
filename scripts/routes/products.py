@@ -15,8 +15,8 @@ from ..database import connect_db
 from ..helpers import parse_preis
 
 
-def get_products(category_id=None):
-    """Liest aktive Produkte, optional nach Kategorie gefiltert."""
+def get_products(category_id=None, search_term=""):
+    """Liest aktive Produkte, optional nach Kategorie und Suchbegriff gefiltert."""
     sql = """
         SELECT p.id, p.name, p.price_cents, p.unit, p.tax_rate,
                COALESCE(c.name, 'Ohne Kategorie') AS category_name,
@@ -31,6 +31,10 @@ def get_products(category_id=None):
         sql += " AND p.category_id = ?"
         params.append(category_id)
 
+    if search_term:
+        sql += " AND lower(p.name) LIKE ?"
+        params.append(f"%{search_term.lower()}%")
+
     sql += " ORDER BY COALESCE(c.sort_order, 9999), p.name"
 
     with closing(connect_db()) as connection:
@@ -44,10 +48,10 @@ def search_products(search_term):
             """
             SELECT id, name, price_cents, unit, tax_rate, bundle_persons
             FROM products
-            WHERE active = 1 AND name LIKE ?
+            WHERE active = 1 AND lower(name) LIKE ?
             ORDER BY name
             """,
-            (f"%{search_term}%",),
+            (f"%{search_term.lower()}%",),
         ).fetchall()
 
 
@@ -80,13 +84,14 @@ def get_bundle_components(bundle_id, persons):
 def products():
     """Zeigt die Produktliste."""
     kategorie = request.args.get("kategorie", "").strip()
+    search_term = request.args.get("q", "").strip()
     selected_category = (
         int(kategorie)
         if kategorie.isdigit()
         else None
     )
 
-    rows = get_products(selected_category)
+    rows = get_products(selected_category, search_term)
     gruppen = []
 
     for row in rows:
@@ -111,6 +116,7 @@ def products():
         gruppen=gruppen,
         categories=categories,
         selected_category=selected_category,
+        search_term=search_term,
         hinweis=request.args.get("hinweis"),
         fehler=request.args.get("fehler"),
     )

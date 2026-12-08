@@ -12,7 +12,7 @@
 
   <a
     class="button button-secondary"
-    href="/bestelluebersicht?date={{ order['order_date'] }}"
+    href="/bestellungen?modus=tag&date={{ order['order_date'] }}"
   >← Zurück</a>
 </div>
 
@@ -152,7 +152,7 @@
                   {{ item['name'] }}
                 </td>
                 <td>{{ item['unit'] }}</td>
-                <td>{{ '%.2f'|format(item['unit_price_cents'] / 100) }} €</td>
+                <td>{{ item['unit_price_cents']|euro }}</td>
                 <td>
                   <input
                     class="mengenfeld"
@@ -163,6 +163,8 @@
                     value="{{ item['quantity'] }}"
                     data-product-id="{{ item['product_id'] }}"
                     data-alt="{{ item['quantity'] }}"
+                    data-original="{{ item['quantity'] }}"
+                    data-unit-price-cents="{{ item['unit_price_cents'] }}"
                     aria-label="Menge für {{ item['name'] }}"
                     {% if item['bundle_id'] %}
                       data-bundle-id="{{ item['bundle_id'] }}"
@@ -170,8 +172,8 @@
                     {% endif %}
                   >
                 </td>
-                <td>
-                  {{ '%.2f'|format(item['quantity'] * item['unit_price_cents'] / 100) }} €
+                <td class="zeilensumme">
+                  {{ (item['quantity'] * item['unit_price_cents'])|euro }}
                 </td>
               </tr>
             {% endfor %}
@@ -202,6 +204,12 @@
       <div id="neue-positionen" class="ausgewaehlte-produkte">
         <p id="keine-neuen" class="muted">Noch kein Produkt ausgewählt.</p>
       </div>
+
+      <div class="order-totals">
+        <p id="edit-gesamtbetrag" class="gesamtbetrag">
+          Gesamtbetrag: 0,00 €
+        </p>
+      </div>
     </div>
   </section>
 
@@ -210,7 +218,7 @@
 
     <a
       class="button button-secondary"
-      href="/bestelluebersicht?date={{ order['order_date'] }}"
+      href="/bestellungen?modus=tag&date={{ order['order_date'] }}"
     >Abbrechen</a>
   </div>
 </form>

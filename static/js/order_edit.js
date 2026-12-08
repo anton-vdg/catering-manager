@@ -28,25 +28,46 @@ const added = new Map();
 // ---------------------------------------------------------------------
 // Suchen
 // ---------------------------------------------------------------------
-searchInput.addEventListener("input", async () => {
+let productRequestId = 0;
+let productSearchTimer = null;
+
+searchInput.addEventListener("input", () => {
   const term = searchInput.value.trim();
+  const requestId = ++productRequestId;
+  clearTimeout(productSearchTimer);
 
   if (!term) {
     searchResults.replaceChildren();
     return;
   }
 
-  // encodeURIComponent macht Sonderzeichen URL-sicher ("ü", "&", ...).
-  const response = await fetch(
-    `/api/products?query=${encodeURIComponent(term)}`
-  );
+  productSearchTimer = setTimeout(async () => {
+    try {
+      // encodeURIComponent macht Sonderzeichen URL-sicher ("ü", "&", ...).
+      const response = await fetch(
+        `/api/products?query=${encodeURIComponent(term)}`
+      );
 
-  if (!response.ok) {
-    searchResults.textContent = "Suche fehlgeschlagen.";
-    return;
-  }
+      if (requestId !== productRequestId) {
+        return;
+      }
 
-  showResults(await response.json());
+      if (!response.ok) {
+        searchResults.textContent = "Suche fehlgeschlagen.";
+        return;
+      }
+
+      const products = await response.json();
+      if (requestId !== productRequestId) {
+        return;
+      }
+      showResults(products);
+    } catch {
+      if (requestId === productRequestId) {
+        searchResults.textContent = "Suche fehlgeschlagen (keine Verbindung).";
+      }
+    }
+  }, 150);
 });
 
 
@@ -107,6 +128,7 @@ function addPosition(product) {
   // Büfett: Startmenge = Personenzahl, sonst 1.
   quantity.value = String(product.bundle_persons || 1);
   quantity.dataset.alt = quantity.value;
+  quantity.dataset.unitPriceCents = String(product.price_cents || 0);
 
   // DAS ist der Name, den Python ausliest.
   quantity.name = `neu_menge_${product.id}`;
@@ -115,6 +137,9 @@ function addPosition(product) {
   quantity.addEventListener("focus", () => {
     setTimeout(() => quantity.select(), 0);
   });
+
+  quantity.addEventListener("input", updateTotals);
+  quantity.addEventListener("change", updateTotals);
 
   // Entfernen darf das Formular NICHT absenden -> type="button".
   const removeButton = document.createElement("button");
@@ -137,11 +162,13 @@ function addPosition(product) {
     }
     quantity.addEventListener("change", () => {
       scaleParts(quantity, `#neue-positionen input[data-bundle-id="${product.id}"]`);
+      updateTotals();
     });
   }
 
   syncCheckboxes();
   updatePlaceholder();
+  updateTotals();
 }
 
 function addPartRow(bundle, part) {
@@ -190,6 +217,7 @@ function removePosition(productId) {
   added.delete(productId);
   syncCheckboxes();
   updatePlaceholder();
+  updateTotals();
 }
 
 function scaleParts(bundleInput, partSelector) {
@@ -242,8 +270,48 @@ function formatCents(cents) {
   return (cents / 100).toFixed(2).replace(".", ",");
 }
 
-// Bereits gespeicherte Zeilen: Büfett erkennen und Bestandteile mitskalieren.
+// ---------------------------------------------------------------------
+// Live-Summen für bestehende und neue Positionen
+// ---------------------------------------------------------------------
+const totalElement = document.querySelector("#edit-gesamtbetrag");
+
+function updateTotals() {
+  let totalCents = 0;
+
+  // Bestehende Positionen in der Tabelle
+  document.querySelectorAll("input.mengenfeld[data-unit-price-cents]").forEach((input) => {
+    const unitPrice = parseInt(input.dataset.unitPriceCents, 10) || 0;
+    const raw = input.value.trim();
+    const fallback = parseInt(input.dataset.original ?? input.dataset.alt, 10) || 0;
+    const parsed = raw === "" ? fallback : parseInt(raw, 10);
+    const qty = Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+    const rowCents = qty * unitPrice;
+
+    totalCents += rowCents;
+
+    const row = input.closest("tr");
+    const cell = row ? row.querySelector(".zeilensumme") : null;
+    if (cell) {
+      cell.textContent = `${formatCents(rowCents)} €`;
+    }
+  });
+
+  // Neu hinzugefügte Positionen
+  document.querySelectorAll("#neue-positionen input[data-unit-price-cents]").forEach((input) => {
+    const unitPrice = parseInt(input.dataset.unitPriceCents, 10) || 0;
+    const parsed = parseInt(input.value, 10);
+    const qty = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    totalCents += qty * unitPrice;
+  });
+
+  if (totalElement) {
+    totalElement.textContent = `Gesamtbetrag: ${formatCents(totalCents)} €`;
+  }
+}
+
+// Bereits gespeicherte Zeilen: Büfett erkennen, Bestandteile mitskalieren & Summen aktualisieren.
 document.querySelectorAll("input[data-alt][data-product-id]").forEach((input) => {
+  input.addEventListener("input", updateTotals);
   input.addEventListener("change", () => {
     const selector = `input[data-bundle-id="${input.dataset.productId}"]`;
 
@@ -252,5 +320,27 @@ document.querySelectorAll("input[data-alt][data-product-id]").forEach((input) =>
     } else if (input.value !== "") {
       input.dataset.alt = input.value;   // normale Zeile: nur merken
     }
+    updateTotals();
   });
 });
+
+updateTotals();
+
+// ---------------------------------------------------------------------
+// Lieferadresse ist nur bei Lieferung Pflicht
+// ---------------------------------------------------------------------
+const addressInput = document.querySelector("#delivery_address");
+
+function updateAddressRequired() {
+  if (!addressInput) {
+    return;
+  }
+  const selected = document.querySelector('input[name="fulfillment_type"]:checked');
+  addressInput.required = selected !== null && selected.value === "lieferung";
+}
+
+document.querySelectorAll('input[name="fulfillment_type"]').forEach((radio) => {
+  radio.addEventListener("change", updateAddressRequired);
+});
+
+updateAddressRequired();

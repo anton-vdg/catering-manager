@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS order_items (
   -- WICHTIG: der Preis zum Zeitpunkt der Bestellung, kopiert aus products.
   -- Ändert sich der Produktpreis später, bleibt diese Rechnung korrekt.
   unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
+  -- Steuersatz zum Zeitpunkt der Bestellung (7 oder 19 %).
+  tax_rate INTEGER NOT NULL DEFAULT 7 CHECK (tax_rate IN (7, 19)),
   -- NULL = normale Position. Sonst die ID des Büfetts, zu dem diese Position gehört.
   bundle_id INTEGER,
   -- Wird der Auftrag gelöscht, verschwinden seine Positionen automatisch mit.

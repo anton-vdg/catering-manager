@@ -37,21 +37,13 @@
         </a>
 
         <a
-          href="/bestelluebersicht"
-          class="{{ 'active' if pfad == '/bestelluebersicht' or pfad.startswith('/bestellungen/') else '' }}"
-          {% if pfad == '/bestelluebersicht' or pfad.startswith('/bestellungen/') %}
+          href="/bestellungen"
+          class="{{ 'active' if pfad.startswith('/bestellungen') or pfad == '/bestelluebersicht' or pfad.startswith('/ansicht') else '' }}"
+          {% if pfad.startswith('/bestellungen') or pfad == '/bestelluebersicht' or pfad.startswith('/ansicht') %}
             aria-current="page"
           {% endif %}
         >
-          Bestellübersicht
-        </a>
-
-        <a
-          href="/ansicht"
-          class="{{ 'active' if pfad.startswith('/ansicht') else '' }}"
-          {% if pfad.startswith('/ansicht') %}aria-current="page"{% endif %}
-        >
-          Auswertungen
+          Bestellungen
         </a>
 
         <a

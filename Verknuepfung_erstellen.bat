@@ -8,7 +8,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$l.Arguments = '/c \"' + $o + '\start.bat\"';" ^
   "$l.WorkingDirectory = $o;" ^
   "$l.WindowStyle = 7;" ^
-  "if (Test-Path \"$o\icon.ico\") { $l.IconLocation = \"$o\icon.ico\" };" ^
+  "if (Test-Path \"$o\static\icon.ico\") { $l.IconLocation = \"$o\static\icon.ico\" };" ^
   "$l.Save()"
 echo Verknuepfung "Catering Manager" wurde auf dem Desktop angelegt.
 pause

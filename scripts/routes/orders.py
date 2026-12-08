@@ -1,8 +1,9 @@
 """Bestellungen anlegen, anzeigen, bearbeiten und löschen."""
 
+import re
 import sqlite3
 from contextlib import closing
-from datetime import date, timedelta
+from datetime import date
 
 from flask import (
     abort,
@@ -15,52 +16,133 @@ from flask import (
 )
 
 from ..database import connect_db
+from ..helpers import WEEKDAYS, resolve_ansicht
 from ..pdfs import create_order_pdf
+from .reports import get_week_categories, get_week_summary
+
+
+_TIME_PATTERN = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+
+
+class _Bestellfehler(Exception):
+    """Fachlicher Validierungsfehler mit verständlicher Meldung."""
+
+
+def _ist_gueltige_uhrzeit(wert):
+    """Prüft das Format HH:MM (00:00 bis 23:59)."""
+    return bool(_TIME_PATTERN.fullmatch(wert))
+
+
+def _format_order_date(iso_date):
+    """Formatiert ein ISO-Datum kurz für Bestellkarten, z. B. Mi, 09.12.2026."""
+    tag = date.fromisoformat(iso_date)
+    return f"{WEEKDAYS[tag.weekday()][:2]}, {tag.strftime('%d.%m.%Y')}"
+
+
+def _attach_order_items(connection, order_rows):
+    """Ergänzt Bestellzeilen um Positionen, Gesamtbetrag und Datumslabel."""
+    orders = []
+
+    for order_row in order_rows:
+        order = dict(order_row)
+        order["date_label"] = _format_order_date(order["order_date"])
+
+        item_rows = connection.execute(
+            """
+            SELECT products.name, products.unit,
+                   order_items.quantity,
+                   order_items.unit_price_cents,
+                   order_items.bundle_id
+            FROM order_items
+            JOIN products ON products.id = order_items.product_id
+            WHERE order_items.order_id = ?
+            ORDER BY order_items.id
+            """,
+            (order["id"],),
+        ).fetchall()
+
+        order["items"] = [
+            dict(item)
+            for item in item_rows
+        ]
+        order["total_cents"] = sum(
+            item["quantity"] * item["unit_price_cents"]
+            for item in item_rows
+        )
+
+        orders.append(order)
+
+    return orders
 
 
 def get_orders_for_day(selected_date):
     """Liest die Bestellungen eines Tages mit Positionen und Gesamtbetrag."""
+    return get_orders_for_range(selected_date, selected_date)
+
+
+def get_orders_for_range(start_date, end_date):
+    """Liest alle Bestellungen eines Zeitraums mit Positionen und Summe."""
     with closing(connect_db()) as connection:
         order_rows = connection.execute(
             """
             SELECT * FROM orders
-            WHERE order_date = ?
-            ORDER BY order_time
+            WHERE order_date BETWEEN ? AND ?
+            ORDER BY order_date, order_time
             """,
-            (selected_date,),
+            (start_date, end_date),
         ).fetchall()
+        return _attach_order_items(connection, order_rows)
 
-        orders = []
 
-        for order_row in order_rows:
-            order = dict(order_row)
+def get_upcoming_orders(from_date):
+    """Liest alle Bestellungen ab einschließlich from_date."""
+    with closing(connect_db()) as connection:
+        order_rows = connection.execute(
+            """
+            SELECT * FROM orders
+            WHERE order_date >= ?
+            ORDER BY order_date, order_time
+            """,
+            (from_date,),
+        ).fetchall()
+        return _attach_order_items(connection, order_rows)
 
-            item_rows = connection.execute(
+
+def search_orders(search_term):
+    """Sucht Bestellungen nach Kundenname, Telefon, Adresse, Notiz oder Nr."""
+    muster = f"%{search_term.lower()}%"
+    nr_text = search_term.lstrip("#").strip()
+    order_id = int(nr_text) if nr_text.isdigit() else None
+
+    with closing(connect_db()) as connection:
+        if order_id is not None:
+            order_rows = connection.execute(
                 """
-                SELECT products.name, products.unit,
-                       order_items.quantity,
-                       order_items.unit_price_cents,
-                       order_items.bundle_id
-                FROM order_items
-                JOIN products ON products.id = order_items.product_id
-                WHERE order_items.order_id = ?
-                ORDER BY order_items.id
+                SELECT * FROM orders
+                WHERE id = ?
+                   OR lower(customer_name) LIKE ?
+                   OR lower(customer_phone) LIKE ?
+                   OR lower(COALESCE(delivery_address, '')) LIKE ?
+                   OR lower(COALESCE(notes, '')) LIKE ?
+                ORDER BY order_date DESC, order_time DESC
+                LIMIT 50
                 """,
-                (order["id"],),
+                (order_id, muster, muster, muster, muster),
             ).fetchall()
-
-            order["items"] = [
-                dict(item)
-                for item in item_rows
-            ]
-            order["total_cents"] = sum(
-                item["quantity"] * item["unit_price_cents"]
-                for item in item_rows
-            )
-
-            orders.append(order)
-
-    return orders
+        else:
+            order_rows = connection.execute(
+                """
+                SELECT * FROM orders
+                WHERE lower(customer_name) LIKE ?
+                   OR lower(customer_phone) LIKE ?
+                   OR lower(COALESCE(delivery_address, '')) LIKE ?
+                   OR lower(COALESCE(notes, '')) LIKE ?
+                ORDER BY order_date DESC, order_time DESC
+                LIMIT 50
+                """,
+                (muster, muster, muster, muster),
+            ).fetchall()
+        return _attach_order_items(connection, order_rows)
 
 
 def get_order_details(order_id):
@@ -191,6 +273,18 @@ def order_api():
             "error": "Bei Lieferung bitte eine Lieferadresse angeben."
         }), 400
 
+    try:
+        date.fromisoformat(order_date)
+    except ValueError:
+        return jsonify({
+            "error": "Ungültiges Datum."
+        }), 400
+
+    if not _ist_gueltige_uhrzeit(order_time):
+        return jsonify({
+            "error": "Ungültige Uhrzeit (Format HH:MM)."
+        }), 400
+
     with closing(connect_db()) as connection:
         try:
             cursor = connection.execute(
@@ -223,7 +317,7 @@ def order_api():
                 quantity = int(item["quantity"])
 
                 if quantity < 1:
-                    raise ValueError(
+                    raise _Bestellfehler(
                         "Die Menge muss mindestens 1 sein."
                     )
 
@@ -247,46 +341,56 @@ def order_api():
                         bundle_id not in normal_ids
                         or gehoert_dazu is None
                     ):
-                        raise ValueError(
+                        raise _Bestellfehler(
                             "Ungültiger Büfett-Bestandteil."
                         )
 
                     price_cents = 0
+                    tax_rate = 7
 
                 else:
                     product = connection.execute(
                         """
-                        SELECT price_cents FROM products
+                        SELECT price_cents, tax_rate FROM products
                         WHERE id = ? AND active = 1
                         """,
                         (product_id,),
                     ).fetchone()
 
                     if product is None:
-                        raise ValueError(
+                        raise _Bestellfehler(
                             "Ein ausgewähltes Produkt "
                             "existiert nicht mehr."
                         )
 
                     price_cents = product["price_cents"]
+                    tax_rate = product["tax_rate"]
 
                 connection.execute(
                     """
                     INSERT INTO order_items
                         (order_id, product_id, quantity,
-                         unit_price_cents, bundle_id)
-                    VALUES (?, ?, ?, ?, ?)
+                         unit_price_cents, tax_rate, bundle_id)
+                    VALUES (?, ?, ?, ?, ?, ?)
                     """,
                     (
                         order_id,
                         product_id,
                         quantity,
                         price_cents,
+                        tax_rate,
                         bundle_id,
                     ),
                 )
 
             connection.commit()
+
+        except _Bestellfehler as fehler:
+            connection.rollback()
+
+            return jsonify({
+                "error": str(fehler)
+            }), 400
 
         except (
             KeyError,
@@ -308,31 +412,83 @@ def order_api():
 
 
 def day_view():
-    """Zeigt alle Bestellungen eines Tages."""
-    selected_date = request.args.get(
-        "date",
-        date.today().isoformat(),
+    """Zentrale Bestellungen-Seite: Kommende, Tag, Woche, Monat, Jahr & Suche."""
+    heute = date.today().isoformat()
+    search_term = request.args.get("q", "").strip()
+    modus = request.args.get("modus", "").strip()
+
+    if not modus and request.args.get("ansicht") == "kommende":
+        modus = "kommende"
+
+    if modus not in ("kommende", "tag", "woche", "monat", "jahr"):
+        modus = "tag"
+
+    ganze_woche = request.args.get("ganze_woche") == "1"
+    darstellung = request.args.get("darstellung", "").strip()
+
+    if darstellung not in ("bestellungen", "kueche"):
+        darstellung = "kueche" if modus == "woche" else "bestellungen"
+
+    zeitraum = resolve_ansicht(
+        "tag" if modus == "kommende" else modus,
+        request.args.get("date", heute),
+        ganze_woche=ganze_woche,
     )
 
-    try:
-        date.fromisoformat(selected_date)
-    except ValueError:
-        selected_date = date.today().isoformat()
+    orders = []
+    kategorien = []
+    bestellungen = 0
+    gesamt_cents = 0
+    steuern = {
+        "brutto_7_cents": 0,
+        "brutto_19_cents": 0,
+        "mwst_7_cents": 0,
+        "mwst_19_cents": 0,
+        "mwst_gesamt_cents": 0,
+    }
 
-    tag = date.fromisoformat(selected_date)
+    if search_term:
+        orders = search_orders(search_term)
+    elif modus == "kommende":
+        orders = get_upcoming_orders(heute)
+    else:
+        start = zeitraum["start"].isoformat()
+        ende = zeitraum["ende"].isoformat()
+        rows, bestellungen, steuern = get_week_summary(start, ende)
+        gesamt_cents = sum(row["total_cents"] for row in rows)
+
+        if modus in ("tag", "woche") and darstellung == "bestellungen":
+            orders = get_orders_for_range(start, ende)
+        else:
+            kategorien = get_week_categories(start, ende)
 
     return render_template(
         "bestelluebersicht.html",
-        selected_date=selected_date,
-        orders=get_orders_for_day(selected_date),
+        modus=modus,
+        darstellung=darstellung,
+        search_term=search_term,
+        heute=heute,
+        selected_date=zeitraum["datum"].isoformat(),
+        zeitraum=zeitraum["zeitraum"],
+        ist_laufende_woche=zeitraum["ist_laufende_woche"],
+        ganze_woche=zeitraum["ganze_woche"],
+        vorherige=zeitraum["vorherige"].isoformat(),
+        naechste=zeitraum["naechste"].isoformat(),
+        orders=orders,
+        kategorien=kategorien,
+        bestellungen=bestellungen,
+        gesamt_cents=gesamt_cents,
+        steuern=steuern,
         hinweis=request.args.get("hinweis"),
-        vorheriger_tag=(
-            tag - timedelta(days=1)
-        ).isoformat(),
-        naechster_tag=(
-            tag + timedelta(days=1)
-        ).isoformat(),
     )
+
+
+def legacy_bestelluebersicht():
+    """Leitet die bisherige URL /bestelluebersicht auf /bestellungen um."""
+    params = dict(request.args)
+    if params.pop("ansicht", None) == "kommende":
+        params["modus"] = "kommende"
+    return redirect(url_for("day_view", **params))
 
 
 def delete_order(order_id):
@@ -341,6 +497,10 @@ def delete_order(order_id):
         "date",
         date.today().isoformat(),
     )
+    modus = request.form.get("modus", "tag").strip()
+    darstellung = request.form.get("darstellung", "").strip()
+    ganze_woche = request.form.get("ganze_woche", "").strip()
+    search_term = request.form.get("q", "").strip()
 
     with closing(connect_db()) as connection:
         connection.execute(
@@ -349,12 +509,18 @@ def delete_order(order_id):
         )
         connection.commit()
 
-    return redirect(
-        url_for(
-            "day_view",
-            date=selected_date,
-        )
-    )
+    if search_term:
+        return redirect(url_for("day_view", q=search_term))
+    if modus == "kommende":
+        return redirect(url_for("day_view", modus="kommende"))
+
+    params = {"modus": modus, "date": selected_date}
+    if darstellung in ("bestellungen", "kueche"):
+        params["darstellung"] = darstellung
+    if ganze_woche == "1":
+        params["ganze_woche"] = "1"
+
+    return redirect(url_for("day_view", **params))
 
 
 def order_bearbeiten(order_id):
@@ -370,21 +536,11 @@ def order_bearbeiten(order_id):
 
         items = lade_positionen(connection, order_id)
 
-        products = connection.execute(
-            """
-            SELECT id, name, price_cents, unit
-            FROM products
-            WHERE active = 1
-            ORDER BY name
-            """
-        ).fetchall()
-
         def zeige_formular(werte, positionen, fehler_text=None):
             return render_template(
                 "order_edit.html",
                 order=werte,
                 items=positionen,
-                products=products,
                 fehler=fehler_text,
             )
 
@@ -466,6 +622,13 @@ def order_bearbeiten(order_id):
                 "Ungültiges Datum.",
             )
 
+        if not _ist_gueltige_uhrzeit(order_time):
+            return zeige_formular(
+                neue_werte,
+                [dict(item) for item in items],
+                "Ungültige Uhrzeit (Format HH:MM).",
+            )
+
         try:
             connection.execute(
                 """
@@ -538,7 +701,7 @@ def order_bearbeiten(order_id):
 
                 produkt = connection.execute(
                     """
-                    SELECT price_cents FROM products
+                    SELECT price_cents, tax_rate FROM products
                     WHERE id = ? AND active = 1
                     """,
                     (produkt_id,),
@@ -571,14 +734,15 @@ def order_bearbeiten(order_id):
                         """
                         INSERT INTO order_items
                             (order_id, product_id,
-                             quantity, unit_price_cents)
-                        VALUES (?, ?, ?, ?)
+                             quantity, unit_price_cents, tax_rate)
+                        VALUES (?, ?, ?, ?, ?)
                         """,
                         (
                             order_id,
                             produkt_id,
                             menge,
                             produkt["price_cents"],
+                            produkt["tax_rate"],
                         ),
                     )
 
@@ -645,8 +809,8 @@ def order_bearbeiten(order_id):
                         """
                         INSERT INTO order_items
                             (order_id, product_id, quantity,
-                             unit_price_cents, bundle_id)
-                        VALUES (?, ?, ?, 0, ?)
+                             unit_price_cents, tax_rate, bundle_id)
+                        VALUES (?, ?, ?, 0, 7, ?)
                         """,
                         (
                             order_id,
@@ -733,8 +897,12 @@ def register_routes(app):
         methods=["POST"],
     )
     app.add_url_rule(
-        "/bestelluebersicht",
+        "/bestellungen",
         view_func=day_view,
+    )
+    app.add_url_rule(
+        "/bestelluebersicht",
+        view_func=legacy_bestelluebersicht,
     )
     app.add_url_rule(
         "/bestellungen/<int:order_id>/loeschen",
