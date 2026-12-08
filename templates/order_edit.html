@@ -16,6 +16,10 @@
   >← Zurück</a>
 </div>
 
+{% if hinweis %}
+  <p class="message message-success" role="status">{{ hinweis }}</p>
+{% endif %}
+
 {% if fehler %}
   <p class="message message-error" role="alert">{{ fehler }}</p>
 {% endif %}

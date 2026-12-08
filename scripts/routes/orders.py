@@ -439,13 +439,6 @@ def day_view():
     kategorien = []
     bestellungen = 0
     gesamt_cents = 0
-    steuern = {
-        "brutto_7_cents": 0,
-        "brutto_19_cents": 0,
-        "mwst_7_cents": 0,
-        "mwst_19_cents": 0,
-        "mwst_gesamt_cents": 0,
-    }
 
     if search_term:
         orders = search_orders(search_term)
@@ -454,7 +447,7 @@ def day_view():
     else:
         start = zeitraum["start"].isoformat()
         ende = zeitraum["ende"].isoformat()
-        rows, bestellungen, steuern = get_week_summary(start, ende)
+        rows, bestellungen = get_week_summary(start, ende)
         gesamt_cents = sum(row["total_cents"] for row in rows)
 
         if modus in ("tag", "woche") and darstellung == "bestellungen":
@@ -478,7 +471,6 @@ def day_view():
         kategorien=kategorien,
         bestellungen=bestellungen,
         gesamt_cents=gesamt_cents,
-        steuern=steuern,
         hinweis=request.args.get("hinweis"),
     )
 
@@ -542,6 +534,7 @@ def order_bearbeiten(order_id):
                 order=werte,
                 items=positionen,
                 fehler=fehler_text,
+                hinweis=request.args.get("hinweis"),
             )
 
         if request.method == "GET":
@@ -870,6 +863,96 @@ def order_bearbeiten(order_id):
     )
 
 
+def order_duplizieren(order_id):
+    """Legt eine Kopie einer Bestellung an und öffnet sie zum Bearbeiten."""
+    with closing(connect_db()) as connection:
+        order = connection.execute(
+            "SELECT * FROM orders WHERE id = ?",
+            (order_id,),
+        ).fetchone()
+
+        if order is None:
+            return redirect(url_for("day_view"))
+
+        items = connection.execute(
+            """
+            SELECT oi.product_id,
+                   oi.quantity,
+                   oi.unit_price_cents,
+                   oi.tax_rate,
+                   oi.bundle_id,
+                   p.price_cents AS current_price_cents,
+                   p.tax_rate AS current_tax_rate,
+                   p.active AS product_active
+            FROM order_items oi
+            LEFT JOIN products p ON p.id = oi.product_id
+            WHERE oi.order_id = ?
+            ORDER BY oi.id
+            """,
+            (order_id,),
+        ).fetchall()
+
+        cursor = connection.execute(
+            """
+            INSERT INTO orders
+                (customer_name, delivery_address, customer_phone,
+                 order_date, order_time, fulfillment_type, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                order["customer_name"],
+                order["delivery_address"],
+                order["customer_phone"],
+                date.today().isoformat(),
+                order["order_time"],
+                order["fulfillment_type"],
+                order["notes"],
+            ),
+        )
+        neue_id = cursor.lastrowid
+
+        for item in items:
+            if item["bundle_id"]:
+                price_cents = 0
+                tax_rate = item["tax_rate"]
+            elif item["product_active"]:
+                price_cents = item["current_price_cents"]
+                tax_rate = item["current_tax_rate"]
+            else:
+                price_cents = item["unit_price_cents"]
+                tax_rate = item["tax_rate"]
+
+            connection.execute(
+                """
+                INSERT INTO order_items
+                    (order_id, product_id, quantity,
+                     unit_price_cents, tax_rate, bundle_id)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    neue_id,
+                    item["product_id"],
+                    item["quantity"],
+                    price_cents,
+                    tax_rate,
+                    item["bundle_id"],
+                ),
+            )
+
+        connection.commit()
+
+    return redirect(
+        url_for(
+            "order_bearbeiten",
+            order_id=neue_id,
+            hinweis=(
+                f"Kopie von Bestellung Nr. {order_id} angelegt – "
+                "bitte Datum und Positionen prüfen."
+            ),
+        )
+    )
+
+
 def order_pdf(order_id):
     """Liefert das PDF einer Bestellung an den Browser."""
     order, items, total_cents = get_order_details(order_id)
@@ -913,6 +996,11 @@ def register_routes(app):
         "/bestellungen/<int:order_id>/bearbeiten",
         view_func=order_bearbeiten,
         methods=["GET", "POST"],
+    )
+    app.add_url_rule(
+        "/bestellungen/<int:order_id>/duplizieren",
+        view_func=order_duplizieren,
+        methods=["POST"],
     )
     app.add_url_rule(
         "/bestellungen/<int:order_id>/pdf",

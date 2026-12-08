@@ -108,7 +108,7 @@ def products():
 
     with closing(connect_db()) as connection:
         categories = connection.execute(
-            "SELECT id, name FROM categories ORDER BY sort_order, name"
+            "SELECT id, name, sort_order FROM categories ORDER BY sort_order, name"
         ).fetchall()
 
     return render_template(
@@ -117,6 +117,7 @@ def products():
         categories=categories,
         selected_category=selected_category,
         search_term=search_term,
+        kategorien_offen=request.args.get("kategorien") == "1",
         hinweis=request.args.get("hinweis"),
         fehler=request.args.get("fehler"),
     )
@@ -564,6 +565,200 @@ def product_api():
     return jsonify(result)
 
 
+def kategorie_hinzufuegen():
+    """Legt eine neue Produktkategorie am Ende der Liste an."""
+    name = request.form.get("name", "").strip()
+
+    if not name:
+        return redirect(
+            url_for(
+                "products",
+                kategorien=1,
+                fehler="Bitte einen Kategorienamen eingeben.",
+            )
+        )
+
+    with closing(connect_db()) as connection:
+        vorhanden = connection.execute(
+            "SELECT id FROM categories WHERE lower(name) = lower(?)",
+            (name,),
+        ).fetchone()
+        if vorhanden:
+            return redirect(
+                url_for(
+                    "products",
+                    kategorien=1,
+                    fehler=f"Die Kategorie „{name}“ gibt es schon.",
+                )
+            )
+
+        max_sort = connection.execute(
+            "SELECT COALESCE(MAX(sort_order), 0) FROM categories"
+        ).fetchone()[0]
+
+        try:
+            connection.execute(
+                "INSERT INTO categories (name, sort_order) VALUES (?, ?)",
+                (name, max_sort + 10),
+            )
+            connection.commit()
+        except sqlite3.IntegrityError:
+            connection.rollback()
+            return redirect(
+                url_for(
+                    "products",
+                    kategorien=1,
+                    fehler=f"Die Kategorie „{name}“ gibt es schon.",
+                )
+            )
+
+    return redirect(
+        url_for(
+            "products",
+            kategorien=1,
+            hinweis=f"Kategorie „{name}“ wurde hinzugefügt.",
+        )
+    )
+
+
+def kategorie_bearbeiten(category_id):
+    """Ändert den Namen einer bestehenden Kategorie."""
+    name = request.form.get("name", "").strip()
+
+    if not name:
+        return redirect(
+            url_for(
+                "products",
+                kategorien=1,
+                fehler="Bitte einen Kategorienamen eingeben.",
+            )
+        )
+
+    with closing(connect_db()) as connection:
+        vorhanden = connection.execute(
+            "SELECT id FROM categories WHERE id = ?",
+            (category_id,),
+        ).fetchone()
+        if vorhanden is None:
+            return redirect(
+                url_for(
+                    "products",
+                    kategorien=1,
+                    fehler="Kategorie nicht gefunden.",
+                )
+            )
+
+        doppelt = connection.execute(
+            """
+            SELECT id FROM categories
+            WHERE lower(name) = lower(?) AND id != ?
+            """,
+            (name, category_id),
+        ).fetchone()
+        if doppelt:
+            return redirect(
+                url_for(
+                    "products",
+                    kategorien=1,
+                    fehler=f"Die Kategorie „{name}“ gibt es schon.",
+                )
+            )
+
+        try:
+            connection.execute(
+                "UPDATE categories SET name = ? WHERE id = ?",
+                (name, category_id),
+            )
+            connection.commit()
+        except sqlite3.IntegrityError:
+            connection.rollback()
+            return redirect(
+                url_for(
+                    "products",
+                    kategorien=1,
+                    fehler=f"Die Kategorie „{name}“ gibt es schon.",
+                )
+            )
+
+    return redirect(
+        url_for(
+            "products",
+            kategorien=1,
+            hinweis=f"Kategorie „{name}“ wurde gespeichert.",
+        )
+    )
+
+
+def kategorie_verschieben(category_id):
+    """Verschiebt eine Kategorie eine Position nach oben oder unten."""
+    richtung = request.form.get("richtung", "").strip()
+    if richtung not in ("hoch", "runter"):
+        return redirect(url_for("products", kategorien=1))
+
+    with closing(connect_db()) as connection:
+        liste = [
+            row["id"]
+            for row in connection.execute(
+                "SELECT id FROM categories ORDER BY sort_order, name, id"
+            ).fetchall()
+        ]
+
+        if category_id not in liste:
+            return redirect(
+                url_for(
+                    "products",
+                    kategorien=1,
+                    fehler="Kategorie nicht gefunden.",
+                )
+            )
+
+        index = liste.index(category_id)
+        if richtung == "hoch" and index > 0:
+            liste[index - 1], liste[index] = liste[index], liste[index - 1]
+        elif richtung == "runter" and index < len(liste) - 1:
+            liste[index + 1], liste[index] = liste[index], liste[index + 1]
+
+        for pos, cid in enumerate(liste):
+            connection.execute(
+                "UPDATE categories SET sort_order = ? WHERE id = ?",
+                ((pos + 1) * 10, cid),
+            )
+        connection.commit()
+
+    return redirect(url_for("products", kategorien=1))
+
+
+def kategorie_loeschen(category_id):
+    """Löscht eine Kategorie; ihre Produkte bleiben ohne Kategorie erhalten."""
+    with closing(connect_db()) as connection:
+        row = connection.execute(
+            "SELECT name FROM categories WHERE id = ?",
+            (category_id,),
+        ).fetchone()
+        if row is None:
+            return redirect(
+                url_for(
+                    "products",
+                    kategorien=1,
+                    fehler="Kategorie nicht gefunden.",
+                )
+            )
+
+        connection.execute(
+            "DELETE FROM categories WHERE id = ?",
+            (category_id,),
+        )
+        connection.commit()
+
+    return redirect(
+        url_for(
+            "products",
+            kategorien=1,
+            hinweis=f"Kategorie „{row['name']}“ wurde gelöscht.",
+        )
+    )
+
+
 def register_routes(app):
     app.add_url_rule(
         "/produkte",
@@ -583,6 +778,26 @@ def register_routes(app):
         "/produkte/<int:product_id>/bearbeiten",
         view_func=produkt_bearbeiten,
         methods=["GET", "POST"],
+    )
+    app.add_url_rule(
+        "/kategorien/hinzufuegen",
+        view_func=kategorie_hinzufuegen,
+        methods=["POST"],
+    )
+    app.add_url_rule(
+        "/kategorien/<int:category_id>/bearbeiten",
+        view_func=kategorie_bearbeiten,
+        methods=["POST"],
+    )
+    app.add_url_rule(
+        "/kategorien/<int:category_id>/verschieben",
+        view_func=kategorie_verschieben,
+        methods=["POST"],
+    )
+    app.add_url_rule(
+        "/kategorien/<int:category_id>/loeschen",
+        view_func=kategorie_loeschen,
+        methods=["POST"],
     )
     app.add_url_rule(
         "/api/products",

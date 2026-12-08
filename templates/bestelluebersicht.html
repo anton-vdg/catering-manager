@@ -168,19 +168,6 @@
     <div class="stat-card">
       <span>Umsatz (brutto)</span>
       <strong>{{ gesamt_cents|euro }}</strong>
-      <small>MwSt. gesamt: {{ steuern['mwst_gesamt_cents']|euro }}</small>
-    </div>
-
-    <div class="stat-card">
-      <span>MwSt. 7 %</span>
-      <strong>{{ steuern['mwst_7_cents']|euro }}</strong>
-      <small>aus {{ steuern['brutto_7_cents']|euro }} brutto</small>
-    </div>
-
-    <div class="stat-card">
-      <span>MwSt. 19 %</span>
-      <strong>{{ steuern['mwst_19_cents']|euro }}</strong>
-      <small>aus {{ steuern['brutto_19_cents']|euro }} brutto</small>
     </div>
   </div>
 {% endif %}
@@ -299,6 +286,18 @@
                 title="Bestellung bearbeiten"
                 aria-label="Bestellung von {{ order['customer_name'] }} bearbeiten"
               >✏️</a>
+
+              <form
+                method="post"
+                action="{{ url_for('order_duplizieren', order_id=order['id']) }}"
+              >
+                <button
+                  class="icon-button"
+                  type="submit"
+                  title="Bestellung duplizieren (nochmal bestellen)"
+                  aria-label="Bestellung von {{ order['customer_name'] }} duplizieren"
+                >📋</button>
+              </form>
 
               <form
                 method="get"

@@ -47,36 +47,7 @@ def get_week_summary(start, ende):
             (start, ende),
         ).fetchone()[0]
 
-        steuer_rows = connection.execute(
-            """
-            SELECT oi.tax_rate,
-                   SUM(oi.quantity * oi.unit_price_cents) AS brutto_cents
-            FROM order_items oi
-            JOIN orders o ON o.id = oi.order_id
-            WHERE o.order_date BETWEEN ? AND ?
-            GROUP BY oi.tax_rate
-            """,
-            (start, ende),
-        ).fetchall()
-
-    brutto_nach_satz = {
-        row["tax_rate"]: row["brutto_cents"] or 0
-        for row in steuer_rows
-    }
-    brutto_7 = brutto_nach_satz.get(7, 0)
-    brutto_19 = brutto_nach_satz.get(19, 0)
-    mwst_7 = round(brutto_7 * 7 / 107)
-    mwst_19 = round(brutto_19 * 19 / 119)
-
-    steuern = {
-        "brutto_7_cents": brutto_7,
-        "brutto_19_cents": brutto_19,
-        "mwst_7_cents": mwst_7,
-        "mwst_19_cents": mwst_19,
-        "mwst_gesamt_cents": mwst_7 + mwst_19,
-    }
-
-    return rows, bestellungen, steuern
+    return rows, bestellungen
 
 
 def get_week_positions(start, ende):

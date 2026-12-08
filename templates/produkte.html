@@ -99,6 +99,106 @@
   </div>
 </details>
 
+<details class="card disclosure" {% if kategorien_offen %}open{% endif %}>
+  <summary>Kategorien verwalten</summary>
+
+  <div class="disclosure-content form-grid">
+    <form class="filter-bar" method="post" action="/kategorien/hinzufuegen">
+      <div class="field">
+        <label for="kat_name">Neue Kategorie *</label>
+        <input id="kat_name" name="name" type="text" placeholder="z. B. Getränke" required>
+      </div>
+
+      <button class="button button-primary" type="submit">
+        Hinzufügen
+      </button>
+    </form>
+
+    {% if categories %}
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Kategorie</th>
+              <th>Reihenfolge</th>
+              <th>Aktionen</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for k in categories %}
+              <tr>
+                <td>
+                  <input
+                    type="text"
+                    name="name"
+                    value="{{ k['name'] }}"
+                    form="kat-edit-{{ k['id'] }}"
+                    aria-label="Name für Kategorie {{ k['name'] }}"
+                    required
+                  >
+                </td>
+                <td>
+                  <div class="button-gruppe">
+                    <form method="post" action="/kategorien/{{ k['id'] }}/verschieben">
+                      <input type="hidden" name="richtung" value="hoch">
+                      <button
+                        class="icon-button"
+                        type="submit"
+                        title="Nach oben verschieben"
+                        aria-label="{{ k['name'] }} nach oben verschieben"
+                        {% if loop.first %}disabled{% endif %}
+                      >↑</button>
+                    </form>
+
+                    <form method="post" action="/kategorien/{{ k['id'] }}/verschieben">
+                      <input type="hidden" name="richtung" value="runter">
+                      <button
+                        class="icon-button"
+                        type="submit"
+                        title="Nach unten verschieben"
+                        aria-label="{{ k['name'] }} nach unten verschieben"
+                        {% if loop.last %}disabled{% endif %}
+                      >↓</button>
+                    </form>
+                  </div>
+                </td>
+                <td>
+                  <div class="button-gruppe">
+                    <form
+                      id="kat-edit-{{ k['id'] }}"
+                      method="post"
+                      action="/kategorien/{{ k['id'] }}/bearbeiten"
+                    >
+                      <button
+                        class="button button-secondary"
+                        type="submit"
+                      >Speichern</button>
+                    </form>
+
+                    <form
+                      method="post"
+                      action="/kategorien/{{ k['id'] }}/loeschen"
+                      onsubmit="return confirm('Kategorie „{{ k['name'] }}“ wirklich löschen? Zugeordnete Produkte bleiben ohne Kategorie erhalten.')"
+                    >
+                      <button
+                        class="icon-button icon-button-danger"
+                        type="submit"
+                        title="Kategorie löschen"
+                        aria-label="Kategorie {{ k['name'] }} löschen"
+                      >🗑️</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </div>
+</details>
+
 <div class="section-heading">
   <div>
     <h2>Produktliste</h2>

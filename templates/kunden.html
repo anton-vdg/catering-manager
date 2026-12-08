@@ -112,6 +112,13 @@
                 <div class="button-gruppe">
                   <a
                     class="icon-button"
+                    href="{{ url_for('day_view', q=customer['name']) }}"
+                    title="Bestellungen anzeigen"
+                    aria-label="Bestellungen von {{ customer['name'] }} anzeigen"
+                  >📋</a>
+
+                  <a
+                    class="icon-button"
                     href="{{ url_for('kunde_bearbeiten', customer_id=customer['id']) }}"
                     title="Kunde bearbeiten"
                     aria-label="{{ customer['name'] }} bearbeiten"

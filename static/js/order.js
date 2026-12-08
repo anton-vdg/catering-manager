@@ -380,8 +380,30 @@ orderForm.addEventListener("submit", async (event) => {
       return;
     }
 
-    // Erfolg: Formular leeren und Auswahl zurücksetzen.
-    saveHint.textContent = `Bestellung Nr. ${result.order_id} wurde gespeichert.`;
+    // Erfolg: Hinweis mit Direkt-Links anzeigen und Formular zurücksetzen.
+    const savedDate = orderData.order_date;
+    const savedId = result.order_id;
+
+    saveHint.replaceChildren(
+      document.createTextNode(`Bestellung Nr. ${savedId} wurde gespeichert. `)
+    );
+
+    const pdfLink = document.createElement("a");
+    pdfLink.href = `/bestellungen/${savedId}/pdf`;
+    pdfLink.target = "_blank";
+    pdfLink.rel = "noopener";
+    pdfLink.textContent = "📄 PDF öffnen";
+
+    const viewLink = document.createElement("a");
+    viewLink.href = `/bestellungen?modus=tag&date=${encodeURIComponent(savedDate)}`;
+    viewLink.textContent = "Zur Bestellung";
+
+    saveHint.append(
+      pdfLink,
+      document.createTextNode(" · "),
+      viewLink
+    );
+
     orderForm.reset();
     updateAddressRequired();
     selectedProducts.clear();
