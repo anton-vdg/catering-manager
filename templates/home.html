@@ -1,80 +1,160 @@
-<!--
-  home.html – Startseite
-  Wird von der Route home() in app.py geladen.
-  Die Logik (Produktsuche, Mengen, Summe) steckt in order.js.
--->
 {% extends "base.html" %}
 
-{% block titel %}Catering Manager{% endblock %}
+{% block titel %}Neue Bestellung – Catering Manager{% endblock %}
 
 {% block inhalt %}
-  <h2>Neue Bestellung</h2>
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Bestellungen</span>
+    <h1>Neue Bestellung</h1>
+    <p>Kundendaten eintragen, Produkte auswählen und speichern.</p>
+  </div>
+</div>
 
-  <!--
-    Diese <form> wird NICHT normal abgeschickt.
-    order.js fängt das Absenden ab (preventDefault) und schickt die
-    Daten als JSON an /api/orders.
-  -->
-  <form id="order-form">
-    <label for="kundenname">Kundenname</label>
-    <input id="kundenname" name="kundenname" type="text"
-           autocomplete="off" required>
+<form id="order-form" class="order-layout">
 
-    <!-- order.js füllt dieses div mit den Kundenvorschlägen. -->
-    <div id="kundenvorschlaege" class="kundenvorschlaege"></div>
+  <section class="card" aria-labelledby="kundendaten-titel">
+    <div class="card-header">
+      <span class="step-number" aria-hidden="true">1</span>
+      <div>
+        <h2 id="kundendaten-titel">Kundendaten</h2>
+        <p>Für wen und wann ist die Bestellung?</p>
+      </div>
+    </div>
 
-    <label for="adresse">Lieferadresse</label>
-    <input id="adresse" name="adresse" type="text">
+    <div class="card-body form-grid">
 
-    <label for="telefon">Telefonnummer</label>
-    <input id="telefon" name="telefon" type="tel" required>
-
-    <label for="datum">Datum</label>
-    <input id="datum" name="datum" type="date" required>
-
-    <label for="uhrzeit">Uhrzeit</label>
-    <input id="uhrzeit" name="uhrzeit" type="time" required>
-
-    <fieldset>
-      <legend>Art der Bestellung</legend>
-      <!--
-        Beide Radio-Buttons haben name="art".
-        Dadurch kann immer nur einer ausgewählt sein.
-        order.js liest den gewählten mit: input[name="art"]:checked
-      -->
-      <label><input name="art" type="radio" value="abholung" required> Abholung</label>
-      <label><input name="art" type="radio" value="lieferung"> Lieferung</label>
-    </fieldset>
-
-    <label for="notizen">Notizen</label>
-    <textarea id="notizen" name="notizen" rows="3"></textarea>
-
-    <label for="produktsuche">Produkt suchen</label>
-    <input id="produktsuche" type="search" autocomplete="off">
-
-    <!-- order.js füllt dieses div mit den Suchergebnissen (Checkboxen). -->
-    <div id="suchergebnisse" class="suchergebnisse"></div>
-
-    <section class="ausgewaehlte-produkte">
-      <h3>Bestellte Produkte</h3>
-
-      <!-- order.js baut hier pro Produkt eine Zeile mit Mengenfeld ein. -->
-      <div id="bestellpositionen">
-        <p>Noch kein Produkt ausgewählt.</p>
+      <div class="field">
+        <label for="kundenname">Kundenname *</label>
+        <input
+          id="kundenname"
+          name="kundenname"
+          type="text"
+          placeholder="Name eingeben"
+          autocomplete="off"
+          required
+        >
+        <div id="kundenvorschlaege" class="kundenvorschlaege"></div>
       </div>
 
-      <!-- Summen werden von updateSummary() in order.js gesetzt. -->
-      <p id="gesamtbetrag" class="gesamtbetrag">Gesamtbetrag: 0,00 €</p>
-      <p id="mwst-betrag" class="mwst-betrag">MwSt.: 0,00 €</p>
-    </section>
+      <div class="field">
+        <label for="telefon">Telefonnummer *</label>
+        <input
+          id="telefon"
+          name="telefon"
+          type="tel"
+          placeholder="Telefonnummer eingeben"
+          autocomplete="tel"
+          required
+        >
+      </div>
 
-    <button type="submit">Bestellung speichern</button>
+      <fieldset class="fulfillment">
+        <legend>Art der Bestellung *</legend>
 
-    <!-- Rückmeldung nach dem Speichern, gesetzt von order.js. -->
-    <p id="speicherhinweis"></p>
-  </form>
+        <label>
+          <input name="art" type="radio" value="abholung" required>
+          Abholung
+        </label>
+
+        <label>
+          <input name="art" type="radio" value="lieferung">
+          Lieferung
+        </label>
+      </fieldset>
+
+      <div class="field">
+        <label for="adresse">Lieferadresse</label>
+        <input
+          id="adresse"
+          name="adresse"
+          type="text"
+          placeholder="Bei Lieferung erforderlich"
+        >
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="datum">Datum *</label>
+          <input id="datum" name="datum" type="date" required>
+        </div>
+
+        <div class="field">
+          <label for="uhrzeit">Uhrzeit *</label>
+          <input id="uhrzeit" name="uhrzeit" type="time" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="notizen">Notizen</label>
+        <textarea
+          id="notizen"
+          name="notizen"
+          rows="3"
+          placeholder="Besondere Wünsche oder Hinweise"
+        ></textarea>
+      </div>
+
+      <p class="form-note">* Pflichtfelder</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="bestellung-titel">
+    <div class="card-header">
+      <span class="step-number" aria-hidden="true">2</span>
+      <div>
+        <h2 id="bestellung-titel">Bestellung</h2>
+        <p>Produkte suchen und Mengen festlegen.</p>
+      </div>
+    </div>
+
+    <div class="card-body form-grid">
+      <div class="field">
+        <label for="produktsuche">Produkt suchen</label>
+        <input
+          id="produktsuche"
+          type="search"
+          placeholder="z. B. Spanferkel oder Büfett"
+          autocomplete="off"
+        >
+      </div>
+
+      <div
+        id="suchergebnisse"
+        class="suchergebnisse"
+        aria-live="polite"
+      ></div>
+
+      <section class="ausgewaehlte-produkte order-summary">
+        <div class="summary-heading">
+          <h3>Ausgewählte Produkte</h3>
+        </div>
+
+        <div id="bestellpositionen">
+          <p>Noch kein Produkt ausgewählt.</p>
+        </div>
+
+        <div class="order-totals">
+          <p id="gesamtbetrag" class="gesamtbetrag">
+            Gesamtbetrag: 0,00 €
+          </p>
+          <p id="mwst-betrag" class="mwst-betrag">
+            MwSt.: 0,00 €
+          </p>
+        </div>
+      </section>
+
+      <button class="button button-primary button-wide" type="submit">
+        Bestellung speichern
+      </button>
+
+      <p id="speicherhinweis" class="save-hint" aria-live="polite"></p>
+    </div>
+  </section>
+
+</form>
 {% endblock %}
 
 {% block skripte %}
-  <script src="/order.js"></script>
+<script src="/order.js"></script>
 {% endblock %}

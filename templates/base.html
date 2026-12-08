@@ -1,28 +1,89 @@
-<!-- templates/base.html -->
 <!doctype html>
 <html lang="de">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block titel %}Catering Manager{% endblock %}</title>
-    <link rel="stylesheet" href="/style.css">
-  </head>
-  <body>
-    <header>
-      <h1>Catering Manager</h1>
-      <nav>
-        <a href="/">Startseite</a>
-        <a href="/bestelluebersicht">Bestellübersicht</a>
-        <a href="/ansicht">Ansicht</a>
-        <a href="/produkte">Produkte</a>
-        <a href="/kunden">Kunden</a>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>{% block titel %}Catering Manager{% endblock %}</title>
+
+  <link rel="icon" href="/static/icon.ico">
+  <link rel="stylesheet" href="/style.css">
+</head>
+
+<body>
+  {% set pfad = request.path %}
+
+  <header class="site-header">
+    <div class="header-inner">
+
+      <a class="brand" href="/" aria-label="Catering Manager – Startseite">
+        <img
+          class="brand-logo"
+          src="/static/icon.ico"
+          alt=""
+        >
+        <span class="brand-text">
+          <span class="brand-name">Catering Manager</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Hauptnavigation">
+        <a
+          href="/"
+          class="{{ 'active' if pfad == '/' else '' }}"
+          {% if pfad == '/' %}aria-current="page"{% endif %}
+        >
+          Neue Bestellung
+        </a>
+
+        <a
+          href="/bestelluebersicht"
+          class="{{ 'active' if pfad == '/bestelluebersicht' or pfad.startswith('/bestellungen/') else '' }}"
+          {% if pfad == '/bestelluebersicht' or pfad.startswith('/bestellungen/') %}
+            aria-current="page"
+          {% endif %}
+        >
+          Bestellübersicht
+        </a>
+
+        <a
+          href="/ansicht"
+          class="{{ 'active' if pfad.startswith('/ansicht') else '' }}"
+          {% if pfad.startswith('/ansicht') %}aria-current="page"{% endif %}
+        >
+          Auswertungen
+        </a>
+
+        <a
+          href="/produkte"
+          class="{{ 'active' if pfad.startswith('/produkte') else '' }}"
+          {% if pfad.startswith('/produkte') %}aria-current="page"{% endif %}
+        >
+          Produkte
+        </a>
+
+        <a
+          href="/kunden"
+          class="{{ 'active' if pfad.startswith('/kunden') else '' }}"
+          {% if pfad.startswith('/kunden') %}aria-current="page"{% endif %}
+        >
+          Kunden
+        </a>
       </nav>
-    </header>
 
-    <main>
-      {% block inhalt %}{% endblock %}
-    </main>
+    </div>
+  </header>
 
-    {% block skripte %}{% endblock %}
-  </body>
+  <main class="site-main">
+    {% block inhalt %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      Catering Manager
+    </div>
+  </footer>
+
+  {% block skripte %}{% endblock %}
+</body>
 </html>

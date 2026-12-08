@@ -1,141 +1,221 @@
-<!--
-  order_edit.html – eine bestehende Bestellung bearbeiten
-  Gefüllt von der Route order_bearbeiten() in app.py.
-
-  Variablen aus Python:
-    order    = {id, customer_name, customer_phone, delivery_address,
-                order_date, order_time, fulfillment_type, notes}
-    items    = Liste der Positionen mit id, product_id, bundle_id, name,
-               unit, quantity, unit_price_cents, per_person
-    products = alle sichtbaren Produkte
-    fehler   = Meldung, falls das Speichern nicht geklappt hat
--->
 {% extends "base.html" %}
 
 {% block titel %}Bestellung bearbeiten – Catering Manager{% endblock %}
 
 {% block inhalt %}
-  <h2>Bestellung Nr. {{ order['id'] }} bearbeiten</h2>
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Bestellungen</span>
+    <h1>Bestellung Nr. {{ order['id'] }} bearbeiten</h1>
+    <p>Kundendaten und Positionen anpassen.</p>
+  </div>
 
-  {% if fehler %}<p class="fehler">{{ fehler }}</p>{% endif %}
+  <a
+    class="button button-secondary"
+    href="/bestelluebersicht?date={{ order['order_date'] }}"
+  >← Zurück</a>
+</div>
 
-  <form class="form-breit" method="post"
-        action="/bestellungen/{{ order['id'] }}/bearbeiten">
+{% if fehler %}
+  <p class="message message-error" role="alert">{{ fehler }}</p>
+{% endif %}
 
-    <h3>Kundendaten</h3>
+<form
+  class="edit-layout"
+  method="post"
+  action="/bestellungen/{{ order['id'] }}/bearbeiten"
+>
+  <section class="card">
+    <div class="section-card-header">
+      <h2>Kundendaten</h2>
+    </div>
 
-    <p>
-      <label for="customer_name">Kundenname</label><br>
-      <input type="text" id="customer_name" name="customer_name"
-             value="{{ order['customer_name'] }}" required>
-    </p>
+    <div class="card-body form-grid">
+      <div class="field-row">
+        <div class="field">
+          <label for="customer_name">Kundenname *</label>
+          <input
+            id="customer_name"
+            name="customer_name"
+            type="text"
+            value="{{ order['customer_name'] }}"
+            required
+          >
+        </div>
 
-    <p>
-      <label for="customer_phone">Telefonnummer</label><br>
-      <input type="tel" id="customer_phone" name="customer_phone"
-             value="{{ order['customer_phone'] }}" required>
-    </p>
+        <div class="field">
+          <label for="customer_phone">Telefonnummer *</label>
+          <input
+            id="customer_phone"
+            name="customer_phone"
+            type="tel"
+            value="{{ order['customer_phone'] }}"
+            required
+          >
+        </div>
+      </div>
 
-    <p>
-      <label for="delivery_address">Lieferadresse</label><br>
-      <textarea id="delivery_address" name="delivery_address"
-                rows="1">{{ order['delivery_address'] or '' }}</textarea>
-    </p>
+      <fieldset class="fulfillment">
+        <legend>Art der Bestellung *</legend>
 
-    <p>
-      <label for="order_date">Datum</label><br>
-      <input type="date" id="order_date" name="order_date"
-             value="{{ order['order_date'] }}" required>
-    </p>
+        <label>
+          <input
+            type="radio"
+            name="fulfillment_type"
+            value="abholung"
+            {% if order['fulfillment_type'] == 'abholung' %}checked{% endif %}
+            required
+          >
+          Abholung
+        </label>
 
-    <p>
-      <label for="order_time">Uhrzeit</label><br>
-      <input type="time" id="order_time" name="order_time"
-             value="{{ order['order_time'] }}" required>
-    </p>
+        <label>
+          <input
+            type="radio"
+            name="fulfillment_type"
+            value="lieferung"
+            {% if order['fulfillment_type'] == 'lieferung' %}checked{% endif %}
+          >
+          Lieferung
+        </label>
+      </fieldset>
 
-    <fieldset>
-      <legend>Art der Bestellung</legend>
-      <label>
-        <input type="radio" name="fulfillment_type" value="abholung"
-               {% if order['fulfillment_type'] == 'abholung' %}checked{% endif %} required>
-        Abholung
-      </label>
-      <label>
-        <input type="radio" name="fulfillment_type" value="lieferung"
-               {% if order['fulfillment_type'] == 'lieferung' %}checked{% endif %}>
-        Lieferung
-      </label>
-    </fieldset>
+      <div class="field">
+        <label for="delivery_address">Lieferadresse</label>
+        <textarea
+          id="delivery_address"
+          name="delivery_address"
+          rows="2"
+        >{{ order['delivery_address'] or '' }}</textarea>
+        <small>Bei Lieferung erforderlich.</small>
+      </div>
 
-    <p>
-      <label for="notes">Notizen</label><br>
-      <textarea id="notes" name="notes" rows="3">{{ order['notes'] or '' }}</textarea>
-    </p>
+      <div class="field-row">
+        <div class="field">
+          <label for="order_date">Datum *</label>
+          <input
+            id="order_date"
+            name="order_date"
+            type="date"
+            value="{{ order['order_date'] }}"
+            required
+          >
+        </div>
 
-    <h3>Positionen</h3>
+        <div class="field">
+          <label for="order_time">Uhrzeit *</label>
+          <input
+            id="order_time"
+            name="order_time"
+            type="time"
+            value="{{ order['order_time'] }}"
+            required
+          >
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="notes">Notizen</label>
+        <textarea
+          id="notes"
+          name="notes"
+          rows="3"
+        >{{ order['notes'] or '' }}</textarea>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-card-header">
+      <h2>Bestehende Positionen</h2>
+      <p>Menge 0 entfernt eine Position. Ein leeres Feld lässt sie unverändert.</p>
+    </div>
 
     {% if items %}
-      <table>
-        <thead>
-          <tr>
-            <th>Produkt</th>
-            <th>Einheit</th>
-            <th>Einzelpreis</th>
-            <th>Menge</th>
-            <th>Summe</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for item in items %}
+      <div class="table-scroll">
+        <table>
+          <thead>
             <tr>
-              <td>{% if item['bundle_id'] %}↳ {% endif %}{{ item['name'] }}</td>
-              <td>{{ item['unit'] }}</td>
-              <td>{{ '%.2f'|format(item['unit_price_cents'] / 100) }} €</td>
-              <td>
-                <input class="mengenfeld" type="number"
-                       id="menge_{{ item['id'] }}"
-                       name="menge_{{ item['id'] }}"
-                       min="0" value="{{ item['quantity'] }}"
-                       data-product-id="{{ item['product_id'] }}"
-                       data-alt="{{ item['quantity'] }}"
-                       {% if item['bundle_id'] %}
-                         data-bundle-id="{{ item['bundle_id'] }}"
-                         data-per-person="{{ item['per_person'] or 1 }}"
-                       {% endif %}>
-              </td>
-              <td>{{ '%.2f'|format(item['quantity'] * item['unit_price_cents'] / 100) }} €</td>
+              <th>Produkt</th>
+              <th>Einheit</th>
+              <th>Einzelpreis</th>
+              <th>Menge</th>
+              <th>Summe</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      <p><small>
-        Menge auf <strong>0</strong> setzen entfernt die Position.
-        Feld leer lassen = unverändert.
-      </small></p>
+          </thead>
+
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td>
+                  {% if item['bundle_id'] %}↳ {% endif %}
+                  {{ item['name'] }}
+                </td>
+                <td>{{ item['unit'] }}</td>
+                <td>{{ '%.2f'|format(item['unit_price_cents'] / 100) }} €</td>
+                <td>
+                  <input
+                    class="mengenfeld"
+                    type="number"
+                    id="menge_{{ item['id'] }}"
+                    name="menge_{{ item['id'] }}"
+                    min="0"
+                    value="{{ item['quantity'] }}"
+                    data-product-id="{{ item['product_id'] }}"
+                    data-alt="{{ item['quantity'] }}"
+                    aria-label="Menge für {{ item['name'] }}"
+                    {% if item['bundle_id'] %}
+                      data-bundle-id="{{ item['bundle_id'] }}"
+                      data-per-person="{{ item['per_person'] or 1 }}"
+                    {% endif %}
+                  >
+                </td>
+                <td>
+                  {{ '%.2f'|format(item['quantity'] * item['unit_price_cents'] / 100) }} €
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
-      <p>Diese Bestellung hat keine Positionen.</p>
+      <div class="card-body">
+        <p class="muted">Diese Bestellung hat keine Positionen.</p>
+      </div>
     {% endif %}
+  </section>
 
-    <h3>Position hinzufügen</h3>
-
-    <label for="produktsuche">Produkt suchen</label>
-    <input id="produktsuche" type="search" autocomplete="off">
-    <div id="suchergebnisse" class="suchergebnisse"></div>
-
-    <div id="neue-positionen" class="ausgewaehlte-produkte">
-      <p id="keine-neuen">Noch kein Produkt ausgewählt.</p>
+  <section class="card">
+    <div class="section-card-header">
+      <h2>Position hinzufügen</h2>
+      <p>Produkt suchen und zur Bestellung hinzufügen.</p>
     </div>
 
-    <div class="button-gruppe">
-      <button type="submit">Speichern</button>
-      <a class="abbrechen" href="/bestelluebersicht?date={{ order['order_date'] }}">
-        Abbrechen
-      </a>
+    <div class="card-body form-grid">
+      <div class="field">
+        <label for="produktsuche">Produkt suchen</label>
+        <input id="produktsuche" type="search" autocomplete="off">
+      </div>
+
+      <div id="suchergebnisse" class="suchergebnisse" aria-live="polite"></div>
+
+      <div id="neue-positionen" class="ausgewaehlte-produkte">
+        <p id="keine-neuen" class="muted">Noch kein Produkt ausgewählt.</p>
+      </div>
     </div>
-  </form>
+  </section>
+
+  <div class="button-gruppe">
+    <button class="button button-primary" type="submit">Speichern</button>
+
+    <a
+      class="button button-secondary"
+      href="/bestelluebersicht?date={{ order['order_date'] }}"
+    >Abbrechen</a>
+  </div>
+</form>
 {% endblock %}
 
 {% block skripte %}
-  <script src="/order_edit.js"></script>
+<script src="/order_edit.js"></script>
 {% endblock %}

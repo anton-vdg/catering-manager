@@ -1,153 +1,204 @@
-<!--
-  ansicht.html – Produktübersicht für Tag, Woche, Monat oder Jahr
-  Gefüllt von der Route ansicht() in app.py.
-
-  Variablen aus Python:
-    modus          = "tag", "woche", "monat" oder "jahr"
-    selected_date  = gewähltes Datum (damit der Datumswähler es anzeigt)
-    zeitraum       = Anzeigetext, z. B. "KW 47 · 18.11.2026 – 22.11.2026",
-                     "Mittwoch, 18.11.2026", "November 2026" oder "2026"
-    kategorien     = [{name, mit_kg, produkte: [{name, unit, kg, total,
-                       positionen: [{kunde, tag, uhrzeit, anzahl,
-                                     im_buefett}]}]}]
-    bestellungen   = Anzahl Bestellungen im Zeitraum
-    gesamt_cents   = Brutto-Summe aller Positionen
-    vorherige/naechste = ISO-Datum für die Vor/Zurück-Links
-
-  Tag und Woche zeigen alle Einzelbestellungen, Monat und Jahr nur
-  die Gesamtanzahl pro Produkt.
--->
 {% extends "base.html" %}
 
-{# Diese zwei Variablen gelten für Titel und Inhalt, deshalb oben. #}
 {% set nur_summen = modus in ['monat', 'jahr'] %}
-{% set einheit = {'tag': 'Tag', 'woche': 'Woche', 'monat': 'Monat', 'jahr': 'Jahr'}[modus] %}
 
-{% block titel %}{{ einheit }}sansicht – Catering Manager{% endblock %}
+{% block titel %}Auswertungen – Catering Manager{% endblock %}
 
 {% block inhalt %}
-  <!-- Umschalter in der Überschrift. Das Datum wird beim Wechsel mitgenommen. -->
-  <h2 class="modus-umschalter">
-    <a href="/ansicht?modus=tag&date={{ selected_date }}"
-       class="{{ 'aktiv' if modus == 'tag' }}">Tag</a>
-    <a href="/ansicht?modus=woche&date={{ selected_date }}"
-       class="{{ 'aktiv' if modus == 'woche' }}">Woche</a>
-    <a href="/ansicht?modus=monat&date={{ selected_date }}"
-       class="{{ 'aktiv' if modus == 'monat' }}">Monat</a>
-    <a href="/ansicht?modus=jahr&date={{ selected_date }}"
-       class="{{ 'aktiv' if modus == 'jahr' }}">Jahr</a>
-  </h2>
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Überblick</span>
+    <h1>Auswertungen</h1>
+    <p>Bestellungen und Produkte nach Zeitraum anzeigen.</p>
+  </div>
+</div>
 
-  <!-- Datumswähler. Das versteckte Feld behält den Modus bei. -->
-  <form method="get" action="/ansicht">
-    <input type="hidden" name="modus" value="{{ modus }}">
-    <label for="date">
-      {% if modus == 'tag' %}Datum
-      {% elif modus == 'woche' %}Woche enthält Tag
-      {% elif modus == 'monat' %}Monat enthält Tag
-      {% else %}Jahr enthält Tag{% endif %}
-    </label>
-    <input id="date" name="date" type="date" value="{{ selected_date }}">
-    <button type="submit">Anzeigen</button>
-  </form>
+<section class="card">
+  <div class="card-body form-grid">
 
-  <!-- Vor/Zurück-Navigation und Zeitraum-Anzeige. -->
-  <p class="wochen-nav">
-    <a href="/ansicht?modus={{ modus }}&date={{ vorherige }}">
-      ← {{ 'Vorheriger Tag' if modus == 'tag'
-           else 'Vorherige Woche' if modus == 'woche'
-           else 'Vorheriger Monat' if modus == 'monat'
-           else 'Vorheriges Jahr' }}
-    </a>
-    <span>{{ zeitraum }}</span>
-    <a href="/ansicht?modus={{ modus }}&date={{ naechste }}">
-      {{ 'Nächster Tag' if modus == 'tag'
-         else 'Nächste Woche' if modus == 'woche'
-         else 'Nächster Monat' if modus == 'monat'
-         else 'Nächstes Jahr' }} →
-    </a>
-  </p>
+    <nav class="tabs" aria-label="Zeitraum auswählen">
+      <a
+        href="/ansicht?modus=tag&date={{ selected_date }}"
+        class="{{ 'active' if modus == 'tag' else '' }}"
+        {% if modus == 'tag' %}aria-current="page"{% endif %}
+      >Tag</a>
 
-  <!-- Kennzahlen oben. -->
-  <p class="wochen-summary">
-    {{ bestellungen }} Bestellung{{ '' if bestellungen == 1 else 'en' }}
-    · Umsatz: {{ '%.2f'|format(gesamt_cents / 100) }} € (brutto)
-  </p>
+      <a
+        href="/ansicht?modus=woche&date={{ selected_date }}"
+        class="{{ 'active' if modus == 'woche' else '' }}"
+        {% if modus == 'woche' %}aria-current="page"{% endif %}
+      >Woche</a>
 
-  <!-- PDF des angezeigten Zeitraums in neuem Tab (nur Tag und Woche). -->
+      <a
+        href="/ansicht?modus=monat&date={{ selected_date }}"
+        class="{{ 'active' if modus == 'monat' else '' }}"
+        {% if modus == 'monat' %}aria-current="page"{% endif %}
+      >Monat</a>
+
+      <a
+        href="/ansicht?modus=jahr&date={{ selected_date }}"
+        class="{{ 'active' if modus == 'jahr' else '' }}"
+        {% if modus == 'jahr' %}aria-current="page"{% endif %}
+      >Jahr</a>
+    </nav>
+
+    <form class="filter-bar" method="get" action="/ansicht">
+      <input type="hidden" name="modus" value="{{ modus }}">
+
+      <div class="field">
+        <label for="date">
+          {% if modus == 'tag' %}
+            Datum
+          {% elif modus == 'woche' %}
+            Woche enthält Tag
+          {% elif modus == 'monat' %}
+            Monat enthält Tag
+          {% else %}
+            Jahr enthält Tag
+          {% endif %}
+        </label>
+
+        <input id="date" name="date" type="date" value="{{ selected_date }}">
+      </div>
+
+      <button class="button button-primary" type="submit">Anzeigen</button>
+    </form>
+
+    <div class="period-nav">
+      <a
+        class="button button-secondary"
+        href="/ansicht?modus={{ modus }}&date={{ vorherige }}"
+      >
+        ← {{ 'Vorheriger Tag' if modus == 'tag'
+             else 'Vorherige Woche' if modus == 'woche'
+             else 'Vorheriger Monat' if modus == 'monat'
+             else 'Vorheriges Jahr' }}
+      </a>
+
+      <strong class="period-label">{{ zeitraum }}</strong>
+
+      <a
+        class="button button-secondary"
+        href="/ansicht?modus={{ modus }}&date={{ naechste }}"
+      >
+        {{ 'Nächster Tag' if modus == 'tag'
+           else 'Nächste Woche' if modus == 'woche'
+           else 'Nächster Monat' if modus == 'monat'
+           else 'Nächstes Jahr' }} →
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="stats-grid">
+  <div class="stat-card">
+    <span>Bestellungen</span>
+    <strong>{{ bestellungen }}</strong>
+  </div>
+
+  <div class="stat-card">
+    <span>Umsatz (brutto)</span>
+    <strong>{{ '%.2f'|format(gesamt_cents / 100) }} €</strong>
+  </div>
+</div>
+
+<div class="section-heading">
+  <div>
+    <h2>Produktübersicht</h2>
+    <p>Zeitraum: {{ zeitraum }}</p>
+  </div>
+
   {% if not nur_summen %}
     <form method="get" action="/ansicht/pdf" target="_blank">
       <input type="hidden" name="modus" value="{{ modus }}">
       <input type="hidden" name="date" value="{{ selected_date }}">
-      <button type="submit" title="Ansicht als PDF öffnen">📄 Als PDF öffnen</button>
+      <button class="button button-secondary" type="submit">
+        📄 Als PDF öffnen
+      </button>
     </form>
   {% endif %}
+</div>
 
-  {# Keine Bestellungen? Dann Hinweis statt Tabellen. #}
-  {% if kategorien %}
-    {% for kategorie in kategorien %}
-      <h3>{{ kategorie['name'] }}</h3>
+{% if kategorien %}
+  {% for kategorie in kategorien %}
+    <section class="card data-section">
+      <div class="section-card-header">
+        <h3>{{ kategorie['name'] }}</h3>
+      </div>
 
-      {% if nur_summen %}
-        {# Monat/Jahr: nur Produkt und Gesamtanzahl. #}
-        <table>
-          <thead>
-            <tr>
-              <th>Produkt</th>
-              <th>Gesamt</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for p in kategorie['produkte'] %}
+      <div class="table-scroll">
+        {% if nur_summen %}
+          <table>
+            <thead>
               <tr>
-                <td>{{ p['name'] }}</td>
-                <td>{{ p['total'] }}</td>
+                <th>Produkt</th>
+                <th>Gesamt</th>
               </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+            </thead>
 
-      {% else %}
-        {# Tag/Woche: Einzelbestellungen mit Summenzeile pro Produkt. #}
-        <table>
-          <thead>
-            <tr>
-              <th>Kundenname</th>
-              <th>Tag</th>
-              <th>Uhrzeit</th>
-              {% if kategorie['mit_kg'] %}<th>kg</th>{% endif %}
-              <th>Anzahl</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for p in kategorie['produkte'] %}
-              <tr class="produktzeile">
-                <td colspan="{{ 5 if kategorie['mit_kg'] else 4 }}">
-                  {{ p['name'] }}
-                </td>
-              </tr>
-              {% for pos in p['positionen'] %}
+            <tbody>
+              {% for p in kategorie['produkte'] %}
                 <tr>
-                  <td>{{ pos['kunde'] }}</td>
-                  <td>{{ pos['tag'] }}</td>
-                  <td>{{ pos['uhrzeit'] }} Uhr</td>
-                  {% if kategorie['mit_kg'] %}<td>{{ p['kg'] }}</td>{% endif %}
-                  <td>
-                    {{ pos['anzahl'] }}
-                    {% if pos['im_buefett'] %}<small>(im Büfett)</small>{% endif %}
-                  </td>
+                  <td>{{ p['name'] }}</td>
+                  <td>{{ p['total'] }}</td>
                 </tr>
               {% endfor %}
-              <tr class="gesamtzeile">
-                <td colspan="{{ 4 if kategorie['mit_kg'] else 3 }}">Gesamt</td>
-                <td>{{ p['total'] }}</td>
+            </tbody>
+          </table>
+        {% else %}
+          <table>
+            <thead>
+              <tr>
+                <th>Kundenname</th>
+                <th>Tag</th>
+                <th>Uhrzeit</th>
+                {% if kategorie['mit_kg'] %}<th>kg</th>{% endif %}
+                <th>Anzahl</th>
               </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      {% endif %}
-    {% endfor %}
-  {% else %}
+            </thead>
+
+            <tbody>
+              {% for p in kategorie['produkte'] %}
+                <tr class="produktzeile">
+                  <td colspan="{{ 5 if kategorie['mit_kg'] else 4 }}">
+                    {{ p['name'] }}
+                  </td>
+                </tr>
+
+                {% for pos in p['positionen'] %}
+                  <tr>
+                    <td>{{ pos['kunde'] }}</td>
+                    <td>{{ pos['tag'] }}</td>
+                    <td>{{ pos['uhrzeit'] }} Uhr</td>
+
+                    {% if kategorie['mit_kg'] %}
+                      <td>{{ p['kg'] }}</td>
+                    {% endif %}
+
+                    <td>
+                      {{ pos['anzahl'] }}
+                      {% if pos['im_buefett'] %}
+                        <small>(im Büfett)</small>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+
+                <tr class="gesamtzeile">
+                  <td colspan="{{ 4 if kategorie['mit_kg'] else 3 }}">Gesamt</td>
+                  <td>{{ p['total'] }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+      </div>
+    </section>
+  {% endfor %}
+{% else %}
+  <div class="empty-state">
+    <h3>Keine Bestellungen</h3>
     <p>In diesem Zeitraum gibt es noch keine Bestellungen.</p>
-  {% endif %}
+  </div>
+{% endif %}
 {% endblock %}

@@ -1,98 +1,152 @@
-<!--
-  kunden.html – Kundenstamm: anlegen, suchen, ändern, löschen
-  Gefüllt von der Route kunden() in app.py.
-
-  Variablen aus Python:
-    customers         = Liste mit id, name, phone, address, notes
-    search_term       = aktueller Suchbegriff (oder "")
-    hinweis / fehler  = Rückmeldung nach einer Aktion
--->
 {% extends "base.html" %}
 
 {% block titel %}Kunden – Catering Manager{% endblock %}
 
 {% block inhalt %}
-  <h2>Kunde hinzufügen</h2>
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Verwaltung</span>
+    <h1>Kunden</h1>
+    <p>Kundendaten verwalten und schnell wiederfinden.</p>
+  </div>
+</div>
 
-  <form method="post" action="/kunden/hinzufuegen">
-    <p>
-      <label for="name">Name</label><br>
-      <input type="text" id="name" name="name" required>
-    </p>
+{% if hinweis %}
+  <p class="message message-success" role="status">{{ hinweis }}</p>
+{% endif %}
 
-    <p>
-      <label for="phone">Telefonnummer</label><br>
-      <input type="tel" id="phone" name="phone" required>
-    </p>
+{% if fehler %}
+  <p class="message message-error" role="alert">{{ fehler }}</p>
+{% endif %}
 
-    <p>
-      <label for="address">Adresse</label><br>
-      <input type="text" id="address" name="address">
-    </p>
+<details class="card disclosure">
+  <summary>+ Kunde hinzufügen</summary>
 
-    <p>
-      <label for="notes">Notizen</label><br>
-      <textarea id="notes" name="notes" rows="2"></textarea>
-    </p>
+  <div class="disclosure-content">
+    <form class="form-grid" method="post" action="/kunden/hinzufuegen">
 
-    <button type="submit">Hinzufügen</button>
-  </form>
+      <div class="field-row">
+        <div class="field">
+          <label for="name">Name *</label>
+          <input id="name" name="name" type="text" required>
+        </div>
 
-  <h2>Kunden</h2>
+        <div class="field">
+          <label for="phone">Telefonnummer *</label>
+          <input id="phone" name="phone" type="tel" required>
+        </div>
+      </div>
 
-  {% if hinweis %}<p class="hinweis">{{ hinweis }}</p>{% endif %}
-  {% if fehler %}<p class="fehler">{{ fehler }}</p>{% endif %}
+      <div class="field">
+        <label for="address">Adresse</label>
+        <input id="address" name="address" type="text">
+      </div>
 
-  <!--
-    Suche: method="get", weil nichts geändert wird.
-    Dadurch funktionieren auch F5 und Lesezeichen.
-  -->
-  <form method="get" action="/kunden" class="kategorie-filter">
-    <label for="q">Suche</label>
-    <input id="q" name="q" type="search" value="{{ search_term }}"
-           placeholder="Name, Telefon oder Adresse">
-    <button type="submit">Suchen</button>
-  </form>
+      <div class="field">
+        <label for="notes">Notizen</label>
+        <textarea id="notes" name="notes" rows="3"></textarea>
+      </div>
 
-  {% if customers %}
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Telefon</th>
-          <th>Adresse</th>
-          <th>Notizen</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for customer in customers %}
+      <div>
+        <button class="button button-primary" type="submit">
+          Kunde hinzufügen
+        </button>
+      </div>
+    </form>
+  </div>
+</details>
+
+<div class="section-heading">
+  <div>
+    <h2>Kundenliste</h2>
+    <p>Nach Namen, Telefonnummer, Adresse oder Notiz suchen.</p>
+  </div>
+</div>
+
+<section class="card filter-card">
+  <div class="card-body">
+    <form class="filter-bar" method="get" action="/kunden">
+      <div class="field">
+        <label for="q">Suche</label>
+        <input
+          id="q"
+          name="q"
+          type="search"
+          value="{{ search_term }}"
+          placeholder="Suchbegriff eingeben"
+        >
+      </div>
+
+      <button class="button button-secondary" type="submit">Suchen</button>
+
+      {% if search_term %}
+        <a class="button button-secondary" href="/kunden">Zurücksetzen</a>
+      {% endif %}
+    </form>
+  </div>
+</section>
+
+{% if customers %}
+  <section class="card data-section">
+    <div class="table-scroll">
+      <table>
+        <thead>
           <tr>
-            <td>{{ customer['name'] }}</td>
-            <td>{{ customer['phone'] }}</td>
-            <td>{{ customer['address'] }}</td>
-            <td class="notiz">{{ customer['notes'] }}</td>
-            <td>
-              <div class="button-gruppe">
-                <a class="bearbeitenbutton"
-                   href="{{ url_for('kunde_bearbeiten', customer_id=customer['id']) }}"
-                   title="Kunde bearbeiten">✏️</a>
-
-                <form method="post"
-                      action="{{ url_for('kunde_loeschen', customer_id=customer['id']) }}"
-                      onsubmit="return confirm('Diesen Kunden wirklich löschen?');">
-                  <button type="submit" class="loeschbutton"
-                          title="Kunde löschen">🗑️</button>
-                </form>
-              </div>
-            </td>
+            <th>Name</th>
+            <th>Telefon</th>
+            <th>Adresse</th>
+            <th>Notizen</th>
+            <th>Aktionen</th>
           </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% elif search_term %}
-    <p>Keine Kunden zu „{{ search_term }}“ gefunden.</p>
-  {% else %}
-    <p>Es sind noch keine Kunden gespeichert.</p>
-  {% endif %}
+        </thead>
+
+        <tbody>
+          {% for customer in customers %}
+            <tr>
+              <td>{{ customer['name'] }}</td>
+              <td>{{ customer['phone'] }}</td>
+              <td>{{ customer['address'] or '–' }}</td>
+              <td class="table-note">{{ customer['notes'] or '–' }}</td>
+
+              <td>
+                <div class="button-gruppe">
+                  <a
+                    class="icon-button"
+                    href="{{ url_for('kunde_bearbeiten', customer_id=customer['id']) }}"
+                    title="Kunde bearbeiten"
+                    aria-label="{{ customer['name'] }} bearbeiten"
+                  >✏️</a>
+
+                  <form
+                    method="post"
+                    action="{{ url_for('kunde_loeschen', customer_id=customer['id']) }}"
+                    onsubmit="return confirm('Diesen Kunden wirklich löschen?')"
+                  >
+                    <button
+                      class="icon-button icon-button-danger"
+                      type="submit"
+                      title="Kunde löschen"
+                      aria-label="{{ customer['name'] }} löschen"
+                    >🗑️</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% else %}
+  <div class="empty-state">
+    <h3>Keine Kunden gefunden</h3>
+    <p>
+      {% if search_term %}
+        Für „{{ search_term }}“ gibt es keinen Treffer.
+      {% else %}
+        Es sind noch keine Kunden gespeichert.
+      {% endif %}
+    </p>
+  </div>
+{% endif %}
 {% endblock %}

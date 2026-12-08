@@ -1,53 +1,76 @@
-<!--
-  product_edit.html – ein Produkt bearbeiten
-  Gefüllt von der Route produkt_bearbeiten() in app.py.
-  Bekommt POST von derselben Route zurück.
-
-  Variablen aus Python:
-    product           = {id, name, unit, price_text, tax_rate, category_id,
-                         bundle_persons}
-    categories        = alle Kategorien für das Dropdown
-    teile             = Bestandteile des Büfetts (id, name, unit, quantity)
-    kandidaten        = Produkte, die als Bestandteil hinzugefügt werden können
-    selected_category = die Kategorie, aus der man kam (für den Rücksprung)
-    fehler            = Fehlermeldung, falls das Speichern scheiterte
--->
 {% extends "base.html" %}
 
 {% block titel %}Produkt bearbeiten – Catering Manager{% endblock %}
 
 {% block inhalt %}
-  <h2>Produkt bearbeiten</h2>
+{% set zurueck_url = '/produkte' ~ ('?kategorie=' ~ selected_category if selected_category else '') %}
 
-  {% if fehler %}<p class="fehler">{{ fehler }}</p>{% endif %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Produkte</span>
+    <h1>Produkt bearbeiten</h1>
+    <p>Preis, Kategorie und Büfett-Bestandteile anpassen.</p>
+  </div>
 
-  {# form-breit: die Bestandteil-Tabelle braucht mehr Platz als 500px. #}
-  <form class="form-breit" method="post"
-        action="/produkte/{{ product['id'] }}/bearbeiten">
+  <a class="button button-secondary" href="{{ zurueck_url }}">← Zurück</a>
+</div>
 
-    {% if selected_category %}
-      <input type="hidden" name="kategorie" value="{{ selected_category }}">
-    {% endif %}
+{% if fehler %}
+  <p class="message message-error" role="alert">{{ fehler }}</p>
+{% endif %}
 
-    <p>
-      <label for="name">Name</label><br>
-      <input type="text" id="name" name="name"
-             value="{{ product['name'] }}" required>
-    </p>
+<form
+  class="edit-layout"
+  method="post"
+  action="/produkte/{{ product['id'] }}/bearbeiten"
+>
+  {% if selected_category %}
+    <input type="hidden" name="kategorie" value="{{ selected_category }}">
+  {% endif %}
 
-    <p>
-      <label for="price">Preis in €</label><br>
-      <input type="text" id="price" name="price"
-             value="{{ product['price_text'] }}"
-             inputmode="decimal" placeholder="z. B. 4,50" required>
-      <br>
-      <small>0 eintragen = „Preis auf Anfrage“.</small>
-    </p>
+  <section class="card">
+    <div class="section-card-header">
+      <h2>Produktdaten</h2>
+    </div>
 
-    <p>
-      <label for="unit">Einheit</label><br>
-      <input type="text" id="unit" name="unit"
-             value="{{ product['unit'] }}" list="einheiten">
+    <div class="card-body form-grid">
+      <div class="field">
+        <label for="name">Name *</label>
+        <input
+          id="name"
+          name="name"
+          type="text"
+          value="{{ product['name'] }}"
+          required
+        >
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="price">Preis in € *</label>
+          <input
+            id="price"
+            name="price"
+            type="text"
+            value="{{ product['price_text'] }}"
+            inputmode="decimal"
+            required
+          >
+          <small>0 bedeutet „Preis auf Anfrage“.</small>
+        </div>
+
+        <div class="field">
+          <label for="unit">Einheit</label>
+          <input
+            id="unit"
+            name="unit"
+            type="text"
+            value="{{ product['unit'] }}"
+            list="einheiten"
+          >
+        </div>
+      </div>
+
       <datalist id="einheiten">
         <option value="Stück"></option>
         <option value="Kilo"></option>
@@ -57,89 +80,130 @@
         <option value="qm"></option>
         <option value="Glas"></option>
       </datalist>
-    </p>
 
-    <p>
-      <label for="tax_rate">MwSt.-Satz</label><br>
-      <select id="tax_rate" name="tax_rate">
-        <option value="7"  {% if product['tax_rate']|string == '7'  %}selected{% endif %}>7 % (Speisen)</option>
-        <option value="19" {% if product['tax_rate']|string == '19' %}selected{% endif %}>19 % (Non-Food)</option>
-      </select>
-    </p>
+      <div class="field-row">
+        <div class="field">
+          <label for="tax_rate">MwSt.-Satz</label>
+          <select id="tax_rate" name="tax_rate">
+            <option
+              value="7"
+              {% if product['tax_rate']|string == '7' %}selected{% endif %}
+            >7 %</option>
 
-    <p>
-      <label for="category_id">Kategorie</label><br>
-      <select id="category_id" name="category_id">
-        <option value="">– keine –</option>
-        {% for k in categories %}
-          <option value="{{ k['id'] }}"
-                  {% if product['category_id'] == k['id'] %}selected{% endif %}>
-            {{ k['name'] }}
-          </option>
-        {% endfor %}
-      </select>
-    </p>
+            <option
+              value="19"
+              {% if product['tax_rate']|string == '19' %}selected{% endif %}
+            >19 %</option>
+          </select>
+        </div>
 
-    <h3>Büfett</h3>
+        <div class="field">
+          <label for="category_id">Kategorie</label>
+          <select id="category_id" name="category_id">
+            <option value="">– keine –</option>
 
-    <p>
-      <label for="bundle_persons">Personenzahl</label><br>
-      <input type="number" id="bundle_persons" name="bundle_persons"
-             min="1" value="{{ product['bundle_persons'] or '' }}">
-      <br>
-      <small>
-        Leer lassen = normales Produkt, kein Büfett. Leeren löscht die
-        Bestandteile.
-      </small>
-    </p>
-
-    {% if teile %}
-      <table>
-        <thead>
-          <tr>
-            <th>Bestandteil</th>
-            <th>Einheit</th>
-            <th>Menge</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for teil in teile %}
-            <tr>
-              <td>{{ teil['name'] }}</td>
-              <td>{{ teil['unit'] }}</td>
-              <td>
-                <input class="mengenfeld" type="number" min="0"
-                       name="teil_{{ teil['id'] }}"
-                       value="{{ teil['quantity'] }}">
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-      <p><small>
-        Menge gilt für die Personenzahl oben. Auf <strong>0</strong>
-        setzen entfernt den Bestandteil, leer = unverändert.
-      </small></p>
-    {% endif %}
-
-    <p>
-      <label for="neu_teil_produkt">Bestandteil hinzufügen</label><br>
-      <select id="neu_teil_produkt" name="neu_teil_produkt">
-        <option value="">– keiner –</option>
-        {% for k in kandidaten %}
-          <option value="{{ k['id'] }}">{{ k['name'] }}</option>
-        {% endfor %}
-      </select>
-      <input class="mengenfeld" type="number" min="1"
-             name="neu_teil_menge" placeholder="Menge">
-    </p>
-
-    <div class="button-gruppe">
-      <button type="submit">Speichern</button>
-      <a class="abbrechen"
-         href="/produkte{% if selected_category %}?kategorie={{ selected_category }}{% endif %}">
-        Abbrechen
-      </a>
+            {% for k in categories %}
+              <option
+                value="{{ k['id'] }}"
+                {% if product['category_id'] == k['id'] %}selected{% endif %}
+              >{{ k['name'] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
     </div>
-  </form>
+  </section>
+
+  <section class="card">
+    <div class="section-card-header">
+      <h2>Büfett und Bestandteile</h2>
+      <p>Optional: Dieses Produkt als Büfett zusammenstellen.</p>
+    </div>
+
+    <div class="card-body form-grid">
+      <div class="field">
+        <label for="bundle_persons">Standard-Personenzahl</label>
+        <input
+          id="bundle_persons"
+          name="bundle_persons"
+          type="number"
+          min="1"
+          value="{{ product['bundle_persons'] or '' }}"
+        >
+        <small>
+          Leer lassen für ein normales Produkt. Beim Leeren werden die
+          Bestandteile entfernt.
+        </small>
+      </div>
+
+      {% if teile %}
+        <div>
+          <h3>Aktuelle Bestandteile</h3>
+          <p class="muted">
+            Menge 0 entfernt den Bestandteil; ein leeres Feld lässt ihn unverändert.
+          </p>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bestandteil</th>
+                  <th>Einheit</th>
+                  <th>Menge</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {% for teil in teile %}
+                  <tr>
+                    <td>{{ teil['name'] }}</td>
+                    <td>{{ teil['unit'] }}</td>
+                    <td>
+                      <input
+                        class="mengenfeld"
+                        type="number"
+                        min="0"
+                        name="teil_{{ teil['id'] }}"
+                        value="{{ teil['quantity'] }}"
+                        aria-label="Menge für {{ teil['name'] }}"
+                      >
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="field-row">
+        <div class="field">
+          <label for="neu_teil_produkt">Bestandteil hinzufügen</label>
+          <select id="neu_teil_produkt" name="neu_teil_produkt">
+            <option value="">– keiner –</option>
+            {% for k in kandidaten %}
+              <option value="{{ k['id'] }}">{{ k['name'] }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="neu_teil_menge">Menge</label>
+          <input
+            id="neu_teil_menge"
+            name="neu_teil_menge"
+            type="number"
+            min="1"
+            placeholder="Menge"
+          >
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="button-gruppe">
+    <button class="button button-primary" type="submit">Speichern</button>
+    <a class="button button-secondary" href="{{ zurueck_url }}">Abbrechen</a>
+  </div>
+</form>
 {% endblock %}

@@ -1,48 +1,78 @@
-<!--
-  kunde_edit.html – einen Kunden bearbeiten
-  Gefüllt von der Route kunde_bearbeiten() in app.py.
-  Bekommt POST von derselben Route zurück.
-
-  Variablen aus Python:
-    customer = {id, name, phone, address, notes}
-    fehler   = Fehlermeldung, falls das Speichern scheiterte
--->
 {% extends "base.html" %}
 
 {% block titel %}Kunde bearbeiten – Catering Manager{% endblock %}
 
 {% block inhalt %}
-  <h2>Kunde bearbeiten</h2>
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Kunden</span>
+    <h1>Kunde bearbeiten</h1>
+    <p>Kundendaten ändern und speichern.</p>
+  </div>
 
-  {% if fehler %}<p class="fehler">{{ fehler }}</p>{% endif %}
+  <a class="button button-secondary" href="/kunden">← Zurück</a>
+</div>
 
-  <form method="post" action="/kunden/{{ customer['id'] }}/bearbeiten">
-    <p>
-      <label for="name">Name</label><br>
-      <input type="text" id="name" name="name"
-             value="{{ customer['name'] }}" required>
-    </p>
+{% if fehler %}
+  <p class="message message-error" role="alert">{{ fehler }}</p>
+{% endif %}
 
-    <p>
-      <label for="phone">Telefonnummer</label><br>
-      <input type="tel" id="phone" name="phone"
-             value="{{ customer['phone'] }}" required>
-    </p>
+<section class="card form-card">
+  <div class="card-body">
+    <form
+      class="form-grid"
+      method="post"
+      action="/kunden/{{ customer['id'] }}/bearbeiten"
+    >
 
-    <p>
-      <label for="address">Adresse</label><br>
-      <input type="text" id="address" name="address"
-             value="{{ customer['address'] }}">
-    </p>
+      <div class="field-row">
+        <div class="field">
+          <label for="name">Name *</label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            value="{{ customer['name'] }}"
+            required
+          >
+        </div>
 
-    <p>
-      <label for="notes">Notizen</label><br>
-      <textarea id="notes" name="notes" rows="3">{{ customer['notes'] or '' }}</textarea>
-    </p>
+        <div class="field">
+          <label for="phone">Telefonnummer *</label>
+          <input
+            id="phone"
+            name="phone"
+            type="tel"
+            value="{{ customer['phone'] }}"
+            required
+          >
+        </div>
+      </div>
 
-    <div class="button-gruppe">
-      <button type="submit">Speichern</button>
-      <a class="abbrechen" href="/kunden">Abbrechen</a>
-    </div>
-  </form>
+      <div class="field">
+        <label for="address">Adresse</label>
+        <input
+          id="address"
+          name="address"
+          type="text"
+          value="{{ customer['address'] }}"
+        >
+      </div>
+
+      <div class="field">
+        <label for="notes">Notizen</label>
+        <textarea
+          id="notes"
+          name="notes"
+          rows="3"
+        >{{ customer['notes'] or '' }}</textarea>
+      </div>
+
+      <div class="button-gruppe">
+        <button class="button button-primary" type="submit">Speichern</button>
+        <a class="button button-secondary" href="/kunden">Abbrechen</a>
+      </div>
+    </form>
+  </div>
+</section>
 {% endblock %}

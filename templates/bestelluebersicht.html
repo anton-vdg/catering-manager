@@ -1,105 +1,160 @@
-<!--
-  bestelluebersicht.html – alle Bestellungen eines Tages
-  Gefüllt von der Route day_view() in app.py.
-
-  Variablen aus Python:
-    selected_date = "2026-11-12"
-    orders        = Liste von Bestellungen, jede mit 'items' und 'total_cents'
--->
 {% extends "base.html" %}
 
 {% block titel %}Bestellübersicht – Catering Manager{% endblock %}
 
 {% block inhalt %}
-  <h2>Tagesansicht</h2>
-  {% if hinweis %}<p class="hinweis">{{ hinweis }}</p>{% endif %}
-  <!--
-    method="get": das Datum landet in der URL (/bestelluebersicht?date=...).
-    Richtig hier, weil nichts geändert wird – nur angezeigt.
-  -->
-  <form method="get" action="/bestelluebersicht">
-    <label for="date">Datum</label>
-    <input id="date" name="date" type="date" value="{{ selected_date }}">
-    <button type="submit">Anzeigen</button>
-  </form>
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Bestellungen</span>
+    <h1>Bestellübersicht</h1>
+    <p>Alle Bestellungen für den ausgewählten Tag.</p>
+  </div>
 
-  <!--
-    Vor/Zurück-Navigation. Die Ziele sind fertige URLs aus Python,
-    kein JavaScript – einfache Links reichen für einen Tageswechsel.
-  -->
-  <p class="wochen-nav">
-    <a href="/bestelluebersicht?date={{ vorheriger_tag }}" title="Vorheriger Tag">
-      ← Vorheriger Tag
-    </a>
-    <a href="/bestelluebersicht?date={{ naechster_tag }}" title="Nächster Tag">
-      Nächster Tag →
-    </a>
-  </p>
+  <a class="button button-primary" href="/">
+    + Neue Bestellung
+  </a>
+</div>
 
-  {% if orders %}
-    <section class="bestellungen">
-      {% for order in orders %}
-        <article class="bestellung">
-          <h3>{{ order['order_time'] }} Uhr · {{ order['customer_name'] }}</h3>
+{% if hinweis %}
+  <p class="message message-success" role="status">{{ hinweis }}</p>
+{% endif %}
 
-          <p>
-            {{ 'Abholung' if order['fulfillment_type'] == 'abholung' else 'Lieferung' }}
-            {% if order['delivery_address'] %}· {{ order['delivery_address'] }}{% endif %}
-          </p>
+<section class="card">
+  <div class="card-body">
+    <form class="filter-bar" method="get" action="/bestelluebersicht">
+      <div class="field">
+        <label for="date">Datum auswählen</label>
+        <input id="date" name="date" type="date" value="{{ selected_date }}">
+      </div>
 
-          <p>
-            {% if order['customer_phone'] %}{{ order['customer_phone'] }}{% endif %}
-          </p>
+      <button class="button button-primary" type="submit">Anzeigen</button>
+    </form>
 
-          {% if order['notes'] %}
-            <p class="notiz">📝 {{ order['notes'] }}</p>
+    <div class="period-nav">
+      <a
+        class="button button-secondary"
+        href="/bestelluebersicht?date={{ vorheriger_tag }}"
+      >
+        ← Vorheriger Tag
+      </a>
+
+      <span class="period-label">{{ selected_date }}</span>
+
+      <a
+        class="button button-secondary"
+        href="/bestelluebersicht?date={{ naechster_tag }}"
+      >
+        Nächster Tag →
+      </a>
+    </div>
+  </div>
+</section>
+
+<div class="section-heading">
+  <div>
+    <h2>Bestellungen</h2>
+    <p>{{ orders|length }} Bestellung{{ '' if orders|length == 1 else 'en' }}</p>
+  </div>
+</div>
+
+{% if orders %}
+  <section class="bestellungen" aria-label="Bestellungen des ausgewählten Tages">
+    {% for order in orders %}
+      <article class="bestellung">
+        <div class="bestellung-header">
+          <div>
+            <span class="badge">
+              {{ 'Abholung' if order['fulfillment_type'] == 'abholung' else 'Lieferung' }}
+            </span>
+            <h3>{{ order['customer_name'] }}</h3>
+          </div>
+
+          <strong class="order-time">{{ order['order_time'] }} Uhr</strong>
+        </div>
+
+        <div class="bestellung-details">
+          {% if order['delivery_address'] %}
+            <p><strong>Adresse:</strong> {{ order['delivery_address'] }}</p>
           {% endif %}
 
-          <ul>
-            {% for item in order['items'] %}
+          {% if order['customer_phone'] %}
+            <p><strong>Telefon:</strong> {{ order['customer_phone'] }}</p>
+          {% endif %}
+
+          {% if order['notes'] %}
+            <p class="notiz"><strong>Notiz:</strong> {{ order['notes'] }}</p>
+          {% endif %}
+        </div>
+
+        <h4>Positionen</h4>
+        <ul class="order-list">
+          {% for item in order['items'] %}
             <li>
               {{ item['quantity'] }} × {{ item['name'] }}
+
               {% if item['bundle_id'] %}
-                (im Büfett enthalten)
+                <small>(im Büfett enthalten)</small>
               {% elif item['unit_price_cents'] == 0 %}
-                (Preis auf Anfrage)
+                <small>(Preis auf Anfrage)</small>
               {% else %}
-                ({{ '%.2f'|format(item['unit_price_cents'] / 100) }} € pro {{ item['unit'] }})
+                <small>
+                  ({{ '%.2f'|format(item['unit_price_cents'] / 100) }}
+                  € pro {{ item['unit'] }})
+                </small>
               {% endif %}
             </li>
-            {% endfor %}
-          </ul>
+          {% endfor %}
+        </ul>
 
-          <p class="gesamtbetrag">
-            Gesamtbetrag: {{ '%.2f'|format(order['total_cents'] / 100) }} €
-          </p>
+        <div class="bestellung-footer">
+          <strong class="gesamtbetrag">
+            Gesamt: {{ '%.2f'|format(order['total_cents'] / 100) }} €
+          </strong>
 
           <div class="button-gruppe">
-            <a class="bearbeitenbutton"
-               href="{{ url_for('order_bearbeiten', order_id=order['id']) }}"
-               title="Bestellung bearbeiten">✏️</a>
+            <a
+              class="icon-button"
+              href="{{ url_for('order_bearbeiten', order_id=order['id']) }}"
+              title="Bestellung bearbeiten"
+              aria-label="Bestellung von {{ order['customer_name'] }} bearbeiten"
+            >✏️</a>
 
-            <form class="loeschformular"
-                  method="post"
-                  action="{{ url_for('delete_order', order_id=order['id']) }}"
-                  onsubmit="return confirm('Diese Bestellung wirklich löschen?')">
-              <input type="hidden" name="date" value="{{ selected_date }}">
-              <button class="loeschbutton" type="submit"
-                      title="Bestellung löschen">🗑️</button>
+            <form
+              method="get"
+              action="{{ url_for('order_pdf', order_id=order['id']) }}"
+              target="_blank"
+            >
+              <button
+                class="icon-button"
+                type="submit"
+                title="PDF öffnen"
+                aria-label="PDF für {{ order['customer_name'] }} öffnen"
+              >📄</button>
             </form>
 
-            <form class="pdfformular"
-                  method="get"
-                  action="{{ url_for('order_pdf', order_id=order['id']) }}"
-                  target="_blank">
-              <button class="pdfbutton" type="submit"
-                      title="Bestellung als PDF öffnen">📄</button>
+            <form
+              method="post"
+              action="{{ url_for('delete_order', order_id=order['id']) }}"
+              onsubmit="return confirm('Diese Bestellung wirklich löschen?')"
+            >
+              <input type="hidden" name="date" value="{{ selected_date }}">
+              <button
+                class="icon-button icon-button-danger"
+                type="submit"
+                title="Bestellung löschen"
+                aria-label="Bestellung von {{ order['customer_name'] }} löschen"
+              >🗑️</button>
             </form>
           </div>
-        </article>
-      {% endfor %}
-    </section>
-  {% else %}
-    <p>Für dieses Datum gibt es noch keine Bestellungen.</p>
-  {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+{% else %}
+  <div class="empty-state">
+    <h3>Keine Bestellungen</h3>
+    <p>Für dieses Datum sind noch keine Bestellungen gespeichert.</p>
+    <a class="button button-secondary" href="/">Bestellung anlegen</a>
+  </div>
+{% endif %}
 {% endblock %}
