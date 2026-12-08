@@ -18,7 +18,6 @@ from scripts.backups import backup_loop
 from scripts.config import HOST, PORT
 from scripts.database import init_db
 
-
 def wlan_ip():
     """Ermittelt die lokale Netzwerkadresse dieses Rechners."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
