@@ -2,6 +2,12 @@
 .bat
 .env
 *.local
+zugang.txt
+
+# PyInstaller-Build
+build/
+dist/
+*.spec
 
 # Datenbank und Backups – enthalten Kundendaten!
 data/

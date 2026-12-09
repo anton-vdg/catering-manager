@@ -1,23 +1,80 @@
 """Zentrale Einstellungen und Dateipfade."""
 
 import os
+import sys
 from pathlib import Path
 
 
-# config.py liegt in projekt/catering/.
-# parent.parent zeigt deshalb auf den bisherigen Projektordner.
-BASE_DIR = Path(__file__).resolve().parent.parent
+def _is_frozen():
+    """True, wenn die Anwendung als gebündelte PyInstaller-EXE läuft."""
+    return getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS")
 
-DB_PATH = BASE_DIR / "data" / "products.db"
 
-BACKUP_DIR = BASE_DIR / "data" / "backups"
+# Programmdateien (templates, static, db):
+# - normal: Projektordner
+# - als EXE: PyInstaller-Ressourcenordner (_internal)
+BASE_DIR = (
+    Path(sys._MEIPASS)
+    if _is_frozen()
+    else Path(__file__).resolve().parent.parent
+)
+
+# Nutzerdaten (data/, zugang.txt):
+# - normal: Projektordner
+# - als EXE: direkt neben der Catering Manager.exe
+DATA_DIR = (
+    Path(sys.executable).resolve().parent
+    if _is_frozen()
+    else BASE_DIR
+)
+
+DB_PATH = DATA_DIR / "data" / "products.db"
+
+BACKUP_DIR = DATA_DIR / "data" / "backups"
 BACKUP_PREFIX = "products_"
 BACKUP_INTERVAL_SECONDS = 5 * 60
 
 FONT_DIR = BASE_DIR / "static" / "fonts"
+ZUGANG_FILE = DATA_DIR / "zugang.txt"
 
-APP_USER = os.environ.get("CATERING_USER", "")
-APP_PASS = os.environ.get("CATERING_PASS", "")
+
+def _lade_zugangsdaten():
+    """Liest Benutzername und Passwort aus Umgebungsvariablen oder zugang.txt."""
+    env_user = os.environ.get("CATERING_USER", "")
+    env_pass = os.environ.get("CATERING_PASS", "")
+    if env_user or env_pass:
+        return env_user, env_pass
+
+    if not ZUGANG_FILE.is_file():
+        return "", ""
+
+    user = ""
+    password = ""
+    try:
+        zeilen = ZUGANG_FILE.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return "", ""
+
+    for zeile in zeilen:
+        text = zeile.strip()
+        if not text or text.startswith("#") or "=" not in text:
+            continue
+
+        schluessel, wert = text.split("=", 1)
+        schluessel = schluessel.strip().upper()
+        wert = wert.strip()
+        if len(wert) >= 2 and wert[0] == wert[-1] and wert[0] in ("'", '"'):
+            wert = wert[1:-1]
+
+        if schluessel in ("BENUTZER", "CATERING_USER", "USER"):
+            user = wert
+        elif schluessel in ("PASSWORT", "CATERING_PASS", "PASS", "PASSWORD"):
+            password = wert
+
+    return user, password
+
+
+APP_USER, APP_PASS = _lade_zugangsdaten()
 
 HOST = "0.0.0.0"
 PORT = 5000
