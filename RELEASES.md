@@ -25,7 +25,7 @@ Der Workflow `.github/workflows/release.yml` baut automatisch eine neue
 4. Danach erscheint das fertige Release unter **Releases** mit:
    - `Catering-Manager.exe`
    - `Update.bat`
-   - `zugang.beispiel.txt`
+   - `login.txt`
 
 Die Tag-Nummer (z. B. `v1.0.0`) wird beim Build automatisch in die Datei
 `VERSION` geschrieben und erscheint in der App in der Konsole und im
@@ -61,7 +61,7 @@ build_exe.bat
 ```
 
 Die fertige Datei landet unter `dist\Catering-Manager.exe` (zusammen mit
-`Update.bat` und einer Vorlage für `zugang.txt`).
+`Update.bat` und einer Vorlage für `login.txt`).
 
 ## 4. Falls das GitHub-Repository privat ist
 
@@ -74,7 +74,7 @@ GitHub Personal Access Token (Fine-grained PAT mit Leserecht auf
 
 1. Token in GitHub erstellen (*Settings → Developer settings → Personal
    access tokens → Fine-grained tokens*).
-2. Auf dem Ziel-PC in `zugang.txt` eintragen:
+2. Auf dem Ziel-PC in `login.txt` eintragen:
    ```txt
    GITHUB_TOKEN=github_pat_...
    ```

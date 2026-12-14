@@ -54,10 +54,10 @@ if errorlevel 1 (
     exit /b 1
 )
 
-rem --- Update.bat und Vorlage zugang.txt neben der EXE bereitstellen ---
+rem --- Update.bat und Vorlage login.txt neben der EXE bereitstellen ---
 if exist "Update.bat" copy /y "Update.bat" "dist\Update.bat" >nul
 
-if not exist "dist\zugang.txt" (
+if not exist "dist\login.txt" (
     (
         echo # Zugangsdaten fuer den Catering Manager
         echo # Passwort leer lassen, um ohne Anmeldung zu starten.
@@ -65,14 +65,14 @@ if not exist "dist\zugang.txt" (
         echo PASSWORT=
         echo # Nur noetig, falls das GitHub-Repository privat ist:
         echo # GITHUB_TOKEN=
-    ) > "dist\zugang.txt"
+    ) > "dist\login.txt"
 )
 
 echo.
 echo Fertig! Die fertige Datei liegt unter:
 echo   dist\Catering-Manager.exe
 echo.
-echo Fuer den Ziel-PC: Catering-Manager.exe, Update.bat und zugang.txt
+echo Fuer den Ziel-PC: Catering-Manager.exe, Update.bat und login.txt
 echo in einen Ordner kopieren. Daten landen automatisch in data\.
 echo.
 pause

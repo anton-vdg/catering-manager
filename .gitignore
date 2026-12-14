@@ -2,7 +2,7 @@
 .bat
 .env
 *.local
-zugang.txt
+login.txt
 .version
 
 # PyInstaller-Build

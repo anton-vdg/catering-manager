@@ -47,18 +47,17 @@ jobs:
         run: |
           python -m PyInstaller --onefile --noconfirm --clean --name "Catering-Manager" --icon "static\icon.ico" --add-data "templates;templates" --add-data "static;static" --add-data "db;db" --add-data "VERSION;." app.py
 
-      - name: Beispiel-Zugangsdatei erstellen
+      - name: Vorlage login.txt erstellen
         shell: pwsh
         run: |
           @"
           # Zugangsdaten fuer den Catering Manager
-          # Datei fuer den Einsatz in "zugang.txt" umbenennen.
           # Passwort leer lassen, um ohne Anmeldung zu starten.
           BENUTZER=admin
           PASSWORT=
           # Nur noetig, falls das GitHub-Repository privat ist:
           # GITHUB_TOKEN=
-          "@ | Set-Content -Path "dist\zugang.beispiel.txt" -Encoding UTF8
+          "@ | Set-Content -Path "dist\login.txt" -Encoding UTF8
 
       - name: GitHub Release veroeffentlichen
         uses: softprops/action-gh-release@v2
@@ -69,4 +68,4 @@ jobs:
           files: |
             dist/Catering-Manager.exe
             Update.bat
-            dist/zugang.beispiel.txt
+            dist/login.txt

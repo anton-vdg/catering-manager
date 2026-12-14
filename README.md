@@ -36,8 +36,8 @@ in der Küche) nutzen.
    diese Dateien in den Ordner legen:
    - `Catering-Manager.exe`
    - `Update.bat`
-   - optional `zugang.beispiel.txt` → umbenennen in `zugang.txt`
-3. Optional in `zugang.txt` Benutzername und Passwort eintragen
+   - `login.txt`
+3. Optional in `login.txt` Benutzername und Passwort eintragen
    (leeres Passwort = ohne Anmeldung).
 4. `Catering-Manager.exe` starten (eine Desktop-Verknüpfung lässt sich
    per Rechtsklick auf die `.exe` anlegen).
@@ -56,7 +56,7 @@ Zum Beenden **Strg+C** drücken oder das Fenster schließen.
 
 `Update.bat` lädt automatisch die neueste `Catering-Manager.exe` von
 GitHub herunter und ersetzt nur die `.exe`. Deine Datenbank (`data\`)
-und `zugang.txt` bleiben vollständig erhalten.
+und `login.txt` bleiben vollständig erhalten.
 
 *(Wie neue Versionen über GitHub Releases und Tags veröffentlicht
 werden, steht in [RELEASES.md](RELEASES.md).)*

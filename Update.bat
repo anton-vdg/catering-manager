@@ -21,7 +21,7 @@ $WorkDir = $env:UPDATER_DIR.TrimEnd('\')
 $ExePath = Join-Path $WorkDir $AssetName
 $TmpPath = Join-Path $WorkDir "$AssetName.neu"
 $VersionFile = Join-Path $WorkDir ".version"
-$ZugangFile = Join-Path $WorkDir "zugang.txt"
+$LoginFile = Join-Path $WorkDir "login.txt"
 
 # 1. Pruefen, ob Catering-Manager.exe gerade laeuft
 $running = Get-Process -Name "Catering-Manager" -ErrorAction SilentlyContinue
@@ -32,10 +32,10 @@ if ($running) {
     exit 1
 }
 
-# 2. Optionalen GitHub-Token aus zugang.txt lesen (fuer private Repositories)
+# 2. Optionalen GitHub-Token aus login.txt lesen (fuer private Repositories)
 $Token = ""
-if (Test-Path -LiteralPath $ZugangFile) {
-    foreach ($line in (Get-Content -LiteralPath $ZugangFile -Encoding UTF8)) {
+if (Test-Path -LiteralPath $LoginFile) {
+    foreach ($line in (Get-Content -LiteralPath $LoginFile -Encoding UTF8)) {
         $trimmed = $line.Trim()
         if ($trimmed -match '^(?i)GITHUB_TOKEN\s*=\s*(.+)$') {
             $Token = $Matches[1].Trim().Trim('"').Trim("'")
@@ -64,7 +64,7 @@ try {
     Write-Host "Hinweise:"
     Write-Host "- Besteht eine Internetverbindung?"
     Write-Host "- Wurde auf GitHub bereits mindestens ein Release veroeffentlicht?"
-    Write-Host "- Falls das Repository privat ist: GITHUB_TOKEN=... in zugang.txt eintragen."
+    Write-Host "- Falls das Repository privat ist: GITHUB_TOKEN=... in login.txt eintragen."
     exit 1
 }
 
@@ -130,5 +130,5 @@ try {
 
 Write-Host ""
 Write-Host "Update auf $LatestTag erfolgreich abgeschlossen!" -ForegroundColor Green
-Write-Host "Deine Datenbank (data\) und zugang.txt wurden nicht veraendert."
+Write-Host "Deine Datenbank (data\) und login.txt wurden nicht veraendert."
 exit 0
