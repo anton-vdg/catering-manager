@@ -49,20 +49,6 @@ in der Küche) nutzen.
 Das Konsolenfenster muss während der Nutzung geöffnet bleiben.
 Zum Beenden **Strg+C** drücken oder das Fenster schließen.
 
-### Neue Version veröffentlichen (Entwicklungs-PC → GitHub)
-
-Änderungen committen, pushen und ein Versions-Tag setzen:
-
-```bat
-git tag v1.1.0
-git push origin v1.1.0
-```
-
-GitHub Actions (`.github/workflows/release.yml`) baut daraufhin
-automatisch eine neue `Catering-Manager.exe` und veröffentlicht sie als
-GitHub Release. *(Alternativ lässt sich die EXE lokal jederzeit mit
-`build_exe.bat` unter `dist\Catering-Manager.exe` erzeugen.)*
-
 ### Update auf dem Ziel-PC (1 Klick)
 
 1. Laufenden Catering Manager schließen.
@@ -72,9 +58,8 @@ GitHub Release. *(Alternativ lässt sich die EXE lokal jederzeit mit
 GitHub herunter und ersetzt nur die `.exe`. Deine Datenbank (`data\`)
 und `zugang.txt` bleiben vollständig erhalten.
 
-*(Falls das GitHub-Repository privat ist, einmalig ein GitHub Personal
-Access Token mit Lesezugriff auf Releases als `GITHUB_TOKEN=...` in
-`zugang.txt` eintragen.)*
+*(Wie neue Versionen über GitHub Releases und Tags veröffentlicht
+werden, steht in [RELEASES.md](RELEASES.md).)*
 
 ### Lokal während der Entwicklung starten
 
@@ -115,6 +100,7 @@ aufbewahren.
 - `VERSION` – aktuelle Versionsnummer (wird bei GitHub-Releases automatisch gesetzt)
 - `build_exe.bat` – baut lokal eine einzelne `dist\Catering-Manager.exe`
 - `Update.bat` – 1-Klick-Updater für den Ziel-PC über GitHub Releases
+- `RELEASES.md` – Anleitung für GitHub-Workflows, Versions-Tags und Releases
 - `.github/workflows/release.yml` – automatischer Windows-EXE-Build bei Git-Tags (`v*`)
 - `scripts/` – Konfiguration, Datenbank, Zugangsschutz, Backups, PDFs
   und Routen
