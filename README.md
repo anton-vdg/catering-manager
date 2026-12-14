@@ -42,8 +42,8 @@ in der Küche) nutzen.
 4. `Catering-Manager.exe` starten (eine Desktop-Verknüpfung lässt sich
    per Rechtsklick auf die `.exe` anlegen).
 
-- **Am Rechner:** `http://127.0.0.1:5000`
-- **Im WLAN:** Die genaue Adresse (`http://<IP>:5000`) wird beim Start
+- **Am Rechner:** `http://127.0.0.1:5001`
+- **Im WLAN:** Die genaue Adresse (`http://<IP>:5001`) wird beim Start
   im Konsolenfenster angezeigt.
 
 Das Konsolenfenster muss während der Nutzung geöffnet bleiben.

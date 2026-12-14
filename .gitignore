@@ -16,6 +16,9 @@ data/
 *.db-wal
 *.db-shm
 
+# macOS
+.DS_Store
+
 # Python
 __pycache__/
 *.pyc
