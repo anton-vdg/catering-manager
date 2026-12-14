@@ -1,6 +1,17 @@
 @echo off
+setlocal EnableExtensions
 cd /d "%~dp0"
-title Catering Manager – EXE erstellen
+title Catering Manager - EXE erstellen
+
+rem --- Pruefen, ob die App gerade laeuft ---
+tasklist /FI "IMAGENAME eq Catering-Manager.exe" 2>nul | find /I "Catering-Manager.exe" >nul
+if not errorlevel 1 (
+    echo.
+    echo Catering-Manager.exe laeuft gerade. Bitte zuerst schliessen und erneut starten.
+    echo.
+    pause
+    exit /b 1
+)
 
 rem --- Python-Umgebung sicherstellen ---
 if not exist ".venv\Scripts\python.exe" (
@@ -23,16 +34,17 @@ if errorlevel 1 (
 )
 
 echo.
-echo Catering Manager wird als Ordner-Anwendung gebaut ...
+echo Catering-Manager.exe wird als einzelne Datei gebaut ...
 ".venv\Scripts\python.exe" -m PyInstaller ^
-    --onedir ^
+    --onefile ^
     --noconfirm ^
     --clean ^
-    --name "Catering Manager" ^
+    --name "Catering-Manager" ^
     --icon "static\icon.ico" ^
     --add-data "templates;templates" ^
     --add-data "static;static" ^
     --add-data "db;db" ^
+    --add-data "VERSION;." ^
     app.py
 
 if errorlevel 1 (
@@ -42,21 +54,25 @@ if errorlevel 1 (
     exit /b 1
 )
 
-rem --- Vorlage fuer zugang.txt neben der EXE anlegen ---
-if not exist "dist\Catering Manager\zugang.txt" (
+rem --- Update.bat und Vorlage zugang.txt neben der EXE bereitstellen ---
+if exist "Update.bat" copy /y "Update.bat" "dist\Update.bat" >nul
+
+if not exist "dist\zugang.txt" (
     (
         echo # Zugangsdaten fuer den Catering Manager
         echo # Passwort leer lassen, um ohne Anmeldung zu starten.
         echo BENUTZER=admin
         echo PASSWORT=
-    ) > "dist\Catering Manager\zugang.txt"
+        echo # Nur noetig, falls das GitHub-Repository privat ist:
+        echo # GITHUB_TOKEN=
+    ) > "dist\zugang.txt"
 )
 
 echo.
-echo Fertig! Der einsatzbereite Ordner liegt unter:
-echo   dist\Catering Manager\
+echo Fertig! Die fertige Datei liegt unter:
+echo   dist\Catering-Manager.exe
 echo.
-echo Dort einfach "Catering Manager.exe" starten.
-echo Zugangsdaten koennen in "zugang.txt" angepasst werden.
+echo Fuer den Ziel-PC: Catering-Manager.exe, Update.bat und zugang.txt
+echo in einen Ordner kopieren. Daten landen automatisch in data\.
 echo.
 pause

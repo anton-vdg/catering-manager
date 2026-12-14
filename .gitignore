@@ -3,6 +3,7 @@
 .env
 *.local
 zugang.txt
+.version
 
 # PyInstaller-Build
 build/

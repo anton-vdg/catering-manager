@@ -3,7 +3,7 @@
 from flask import Flask
 
 from .auth import zugangsschutz
-from .config import BASE_DIR
+from .config import APP_VERSION, BASE_DIR
 from .helpers import euro
 from .pdfs import register_pdf_fonts
 
@@ -17,6 +17,7 @@ def create_app():
     )
 
     app.jinja_env.filters["euro"] = euro
+    app.jinja_env.globals["app_version"] = APP_VERSION
 
     # Gilt für alle Seiten, APIs und statischen Dateien.
     app.before_request(zugangsschutz)

@@ -15,7 +15,7 @@ from waitress import serve
 
 from scripts import create_app
 from scripts.backups import backup_loop
-from scripts.config import HOST, PORT
+from scripts.config import APP_VERSION, HOST, PORT
 from scripts.database import init_db
 
 def wlan_ip():
@@ -43,6 +43,7 @@ def main():
 
     lokal_url = f"http://127.0.0.1:{PORT}"
 
+    print(f"Catering Manager {APP_VERSION}")
     print(f"Am Rechner:   {lokal_url}")
     print(f"Im WLAN:      http://{wlan_ip()}:{PORT}")
 

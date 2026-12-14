@@ -36,6 +36,19 @@ BACKUP_INTERVAL_SECONDS = 5 * 60
 
 FONT_DIR = BASE_DIR / "static" / "fonts"
 ZUGANG_FILE = DATA_DIR / "zugang.txt"
+VERSION_FILE = BASE_DIR / "VERSION"
+GITHUB_REPO = "anton-vdg/catering-manager"
+
+
+def _lade_version():
+    """Liest die aktuelle Versionsnummer aus der Datei VERSION."""
+    try:
+        return VERSION_FILE.read_text(encoding="utf-8").strip() or "dev"
+    except OSError:
+        return "dev"
+
+
+APP_VERSION = _lade_version()
 
 
 def _lade_zugangsdaten():
