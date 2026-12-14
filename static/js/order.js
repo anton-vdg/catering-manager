@@ -1,8 +1,8 @@
 // =====================================================================
-// order.js – Logik der Bestellseite (home.html)
+// order.js – Logik der Bestellseite (neue_bestellung.html)
 //
-// Diese Datei wird von der Route order_script() in app.py ausgeliefert
-// und in home.html eingebunden:  <script src="/order.js"></script>
+// Diese Datei wird von der Route order_script() ausgeliefert
+// und in neue_bestellung.html eingebunden:  <script src="/order.js"></script>
 //
 // Aufgaben:
 //   1. Produktsuche -> fragt /api/products

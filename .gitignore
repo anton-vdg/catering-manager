@@ -16,8 +16,9 @@ data/
 *.db-wal
 *.db-shm
 
-# macOS
+# Editor & macOS
 .DS_Store
+.vscode/
 
 # Python
 __pycache__/

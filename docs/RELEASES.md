@@ -39,7 +39,7 @@ Footer.
 
 > **Hinweis zu Datenbankänderungen:** Sobald die App produktiv läuft,
 > sollten neue Spalten oder Tabellen in `db/schema.sql` immer mit einer
-> kleinen Migration in `scripts/database.py` ergänzt werden, damit
+> kleinen Migration in `catering/database.py` ergänzt werden, damit
 > bestehende Datenbanken auf dem Ziel-PC nach dem Update problemlos
 > weiterlaufen.
 

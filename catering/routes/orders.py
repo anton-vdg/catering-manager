@@ -460,7 +460,7 @@ def day_view():
             kategorien = get_week_categories(start, ende)
 
     return render_template(
-        "bestelluebersicht.html",
+        "bestellungen.html",
         modus=modus,
         darstellung=darstellung,
         search_term=search_term,
@@ -531,7 +531,7 @@ def order_bearbeiten(order_id):
 
         def zeige_formular(werte, positionen, fehler_text=None):
             return render_template(
-                "order_edit.html",
+                "bestellung_bearbeiten.html",
                 order=werte,
                 items=positionen,
                 fehler=fehler_text,

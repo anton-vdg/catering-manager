@@ -4,7 +4,7 @@ Catering Manager – Startdatei.
 Starten:
     python app.py
 
-Die eigentliche Anwendung liegt im Paket scripts/.
+Die eigentliche Anwendung liegt im Paket catering/.
 """
 
 import socket
@@ -13,10 +13,10 @@ import webbrowser
 
 from waitress import serve
 
-from scripts import create_app
-from scripts.backups import backup_loop
-from scripts.config import APP_VERSION, HOST, PORT
-from scripts.database import init_db
+from catering import create_app
+from catering.backups import backup_loop
+from catering.config import APP_VERSION, HOST, PORT
+from catering.database import init_db
 
 def wlan_ip():
     """Ermittelt die lokale Netzwerkadresse dieses Rechners."""

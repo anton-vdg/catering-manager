@@ -138,7 +138,7 @@ def kunde_bearbeiten(customer_id):
 
         def zeige_formular(werte, fehler_text=None):
             return render_template(
-                "kunde_edit.html",
+                "kunde_bearbeiten.html",
                 customer=werte,
                 fehler=fehler_text,
             )

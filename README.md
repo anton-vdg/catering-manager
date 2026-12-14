@@ -59,7 +59,7 @@ GitHub herunter und ersetzt nur die `.exe`. Deine Datenbank (`data\`)
 und `login.txt` bleiben vollständig erhalten.
 
 *(Wie neue Versionen über GitHub Releases und Tags veröffentlicht
-werden, steht in [RELEASES.md](RELEASES.md).)*
+werden, steht in [docs/RELEASES.md](docs/RELEASES.md).)*
 
 ### Lokal während der Entwicklung starten
 
@@ -100,13 +100,13 @@ aufbewahren.
 - `VERSION` – aktuelle Versionsnummer (wird bei GitHub-Releases automatisch gesetzt)
 - `build_exe.bat` – baut lokal eine einzelne `dist\Catering-Manager.exe`
 - `Update.bat` – 1-Klick-Updater für den Ziel-PC über GitHub Releases
-- `RELEASES.md` – Anleitung für GitHub-Workflows, Versions-Tags und Releases
 - `.github/workflows/release.yml` – automatischer Windows-EXE-Build bei Git-Tags (`v*`)
-- `scripts/` – Konfiguration, Datenbank, Zugangsschutz, Backups, PDFs
+- `catering/` – Konfiguration, Datenbank, Zugangsschutz, Backups, PDFs
   und Routen
 - `db/` – Datenbankschema und Produkt-Startdaten
 - `templates/` – HTML-Vorlagen
 - `static/` – CSS, JavaScript, Icon und PDF-Schriften
+- `docs/` – Release-Anleitung (`RELEASES.md`) und Architektur-Überblick
 - `data/` – Datenbank und Backups
 
 Beim Start werden Schema und Produkt-Startdaten eingelesen. Preise und
