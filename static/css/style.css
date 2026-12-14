@@ -713,6 +713,70 @@
   .kunden-treffer:hover {
     background: var(--rot-hell);
   }
+
+  .address-autocomplete {
+    position: relative;
+  }
+
+  .adressvorschlaege {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 30;
+    display: grid;
+    overflow: hidden;
+    border: 1px solid #d7c4c1;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 12px 28px rgba(48, 40, 42, 0.15);
+  }
+
+  .adressvorschlaege:empty {
+    display: none;
+  }
+
+  .adress-treffer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 14px;
+    border: 0;
+    background: #fff;
+    color: var(--text);
+    text-align: left;
+  }
+
+  .adress-treffer + .adress-treffer {
+    border-top: 1px solid var(--rahmen);
+  }
+
+  .adress-treffer:hover,
+  .adress-treffer.is-active {
+    background: var(--rot-hell);
+  }
+
+  .adress-icon {
+    flex: 0 0 auto;
+    font-size: 1rem;
+  }
+
+  .adress-text {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .adress-text strong {
+    font-size: 0.94rem;
+    line-height: 1.25;
+  }
+
+  .adress-text small {
+    font-size: 0.82rem;
+    color: var(--text-hell);
+  }
   
   /* ============================================================
      Bestellübersicht

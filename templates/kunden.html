@@ -39,7 +39,13 @@
 
       <div class="field">
         <label for="address">Adresse</label>
-        <input id="address" name="address" type="text">
+        <input
+          id="address"
+          name="address"
+          type="text"
+          autocomplete="off"
+          data-address-autocomplete
+        >
       </div>
 
       <div class="field">
@@ -104,8 +110,25 @@
           {% for customer in customers %}
             <tr>
               <td>{{ customer['name'] }}</td>
-              <td>{{ customer['phone'] }}</td>
-              <td>{{ customer['address'] or '–' }}</td>
+              <td>
+                {% set tel = customer['phone']|tel_href %}
+                {% if tel %}
+                  <a href="{{ tel }}">{{ customer['phone'] }}</a>
+                {% else %}
+                  {{ customer['phone'] }}
+                {% endif %}
+              </td>
+              <td>
+                {% if customer['address'] %}
+                  <a
+                    href="{{ customer['address']|maps_url }}"
+                    target="_blank"
+                    rel="noopener"
+                  >{{ customer['address'] }}</a>
+                {% else %}
+                  –
+                {% endif %}
+              </td>
               <td class="table-note">{{ customer['notes'] or '–' }}</td>
 
               <td>

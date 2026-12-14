@@ -233,11 +233,26 @@
 
           <div class="bestellung-details">
             {% if order['delivery_address'] %}
-              <p><strong>Adresse:</strong> {{ order['delivery_address'] }}</p>
+              <p>
+                <strong>Adresse:</strong>
+                <a
+                  href="{{ order['delivery_address']|maps_url }}"
+                  target="_blank"
+                  rel="noopener"
+                >{{ order['delivery_address'] }}</a>
+              </p>
             {% endif %}
 
             {% if order['customer_phone'] %}
-              <p><strong>Telefon:</strong> {{ order['customer_phone'] }}</p>
+              {% set tel = order['customer_phone']|tel_href %}
+              <p>
+                <strong>Telefon:</strong>
+                {% if tel %}
+                  <a href="{{ tel }}">{{ order['customer_phone'] }}</a>
+                {% else %}
+                  {{ order['customer_phone'] }}
+                {% endif %}
+              </p>
             {% endif %}
 
             {% if order['notes'] %}

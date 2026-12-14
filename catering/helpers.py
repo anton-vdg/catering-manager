@@ -1,8 +1,10 @@
 """Gemeinsame Hilfsfunktionen für Preise und Datumsbereiche."""
 
 import calendar
+import re
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
+from urllib.parse import quote_plus
 
 
 WEEKDAYS = [
@@ -41,6 +43,20 @@ def format_uhrzeit(start, ende=""):
     if ende:
         return f"{start}–{ende} Uhr"
     return f"{start} Uhr"
+
+
+def maps_url(adresse):
+    """Erzeugt einen Google-Maps-Link für eine Adresse."""
+    text = (adresse or "").strip()
+    if not text:
+        return ""
+    return f"https://www.google.com/maps/search/?api=1&query={quote_plus(text)}"
+
+
+def tel_href(telefon):
+    """Erzeugt eine saubere tel:-URL aus einer Telefonnummer."""
+    bereinigt = re.sub(r"[^0-9+]", "", (telefon or "").strip())
+    return f"tel:{bereinigt}" if bereinigt else ""
 
 
 def parse_preis(text):
