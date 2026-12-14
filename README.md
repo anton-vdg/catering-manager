@@ -10,8 +10,8 @@ in der Küche) nutzen.
 - **Bestellungen erfassen:** Abholung und Lieferung, Kundenvorschläge,
   Live-Summen (inkl. MwSt.-Anzeige) und Direkt-Links zum PDF nach dem
   Speichern
-- **Zentrale Übersicht (`Bestellungen`):** Ansichten für *Kommende*,
-  *Tag*, *Woche* (ab heute oder ganze Woche), *Monat* und *Jahr*,
+- **Zentrale Übersicht (`Bestellungen`):** Ansichten für *Tag*,
+  *Woche* (ab heute oder ganze Woche), *Monat* und *Jahr*,
   Bestellsuche nach Name, Telefon, Adresse oder Nummer sowie Umschalter
   zwischen Bestellkarten und Küchen-Produktliste
 - **Bearbeiten & Duplizieren:** Bestellungen anpassen (mit Live-Summen)
@@ -100,6 +100,5 @@ aufbewahren.
 - `static/` – CSS, JavaScript, Icon und PDF-Schriften
 - `data/` – Datenbank und Backups
 
-Beim Start werden Schema, eventuelle Datenbank-Migrationen und
-Produkt-Startdaten eingelesen. Preise und Steuersätze vor dem Einsatz
-prüfen.
+Beim Start werden Schema und Produkt-Startdaten eingelesen. Preise und
+Steuersätze vor dem Einsatz prüfen.

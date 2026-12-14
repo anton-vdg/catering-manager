@@ -94,26 +94,36 @@
         <small>Bei Lieferung erforderlich.</small>
       </div>
 
+      <div class="field">
+        <label for="order_date">Datum *</label>
+        <input
+          id="order_date"
+          name="order_date"
+          type="date"
+          value="{{ order['order_date'] }}"
+          required
+        >
+      </div>
+
       <div class="field-row">
         <div class="field">
-          <label for="order_date">Datum *</label>
-          <input
-            id="order_date"
-            name="order_date"
-            type="date"
-            value="{{ order['order_date'] }}"
-            required
-          >
-        </div>
-
-        <div class="field">
-          <label for="order_time">Uhrzeit *</label>
+          <label for="order_time">Uhrzeit von *</label>
           <input
             id="order_time"
             name="order_time"
             type="time"
             value="{{ order['order_time'] }}"
             required
+          >
+        </div>
+
+        <div class="field">
+          <label for="order_time_end">Uhrzeit bis</label>
+          <input
+            id="order_time_end"
+            name="order_time_end"
+            type="time"
+            value="{{ order['order_time_end'] or '' }}"
           >
         </div>
       </div>

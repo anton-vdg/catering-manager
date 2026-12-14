@@ -22,7 +22,7 @@ from reportlab.platypus import (
 )
 
 from .config import FONT_DIR
-from .helpers import WEEKDAYS, euro
+from .helpers import WEEKDAYS, euro, format_uhrzeit
 
 
 def register_pdf_fonts():
@@ -79,12 +79,17 @@ def create_order_pdf(order, items, total_cents):
         leading=20,
         alignment=TA_CENTER,
     )
+    zeit_text = format_uhrzeit(
+        order["order_time"],
+        order["order_time_end"],
+    )
+
     right = ParagraphStyle(
         "right",
         parent=base,
         fontName="ComicSans-Bold",
-        fontSize=16,
-        leading=20,
+        fontSize=14 if order["order_time_end"] else 16,
+        leading=18 if order["order_time_end"] else 20,
         alignment=TA_RIGHT,
     )
     heading = ParagraphStyle(
@@ -121,11 +126,11 @@ def create_order_pdf(order, items, total_cents):
             "",
             Paragraph(escape(date_text), center),
             Paragraph(
-                f"{escape(order['order_time'])} Uhr<br/>{fulfillment}",
+                f"{escape(zeit_text)}<br/>{fulfillment}",
                 right,
             ),
         ]],
-        colWidths=[3.9 * cm, 5 * cm, 3.9 * cm],
+        colWidths=[3.3 * cm, 4.7 * cm, 4.8 * cm],
     )
 
     header.setStyle(
@@ -297,17 +302,17 @@ def create_report_pdf(kategorien, zeitraum, art):
 
         if mit_kg:
             breiten = [
-                6.5 * cm,
+                5.9 * cm,
                 3.5 * cm,
-                3 * cm,
+                3.6 * cm,
                 2.5 * cm,
                 2.5 * cm,
             ]
         else:
             breiten = [
-                8 * cm,
+                7.4 * cm,
                 3.5 * cm,
-                3 * cm,
+                3.6 * cm,
                 3.5 * cm,
             ]
 
@@ -357,7 +362,7 @@ def create_report_pdf(kategorien, zeitraum, art):
                     Paragraph(escape(pos["kunde"]), base),
                     Paragraph(escape(pos["tag"]), base),
                     Paragraph(
-                        f"{escape(pos['uhrzeit'])} Uhr",
+                        escape(pos["uhrzeit"]),
                         base,
                     ),
                 ]

@@ -346,6 +346,7 @@ orderForm.addEventListener("submit", async (event) => {
     customer_phone: document.querySelector("#telefon").value.trim(),
     order_date: document.querySelector("#datum").value,
     order_time: document.querySelector("#uhrzeit").value,
+    order_time_end: document.querySelector("#uhrzeit-bis").value,
     fulfillment_type: selectedFulfillment ? selectedFulfillment.value : "",
     notes: document.querySelector("#notizen").value.trim(),
 

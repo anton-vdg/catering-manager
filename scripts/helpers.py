@@ -36,6 +36,13 @@ def euro(cents):
     return f"{cents / 100:.2f}".replace(".", ",") + " €"
 
 
+def format_uhrzeit(start, ende=""):
+    """Formatiert eine Uhrzeit oder einen Zeitraum, z. B. '17:00–17:30 Uhr'."""
+    if ende:
+        return f"{start}–{ende} Uhr"
+    return f"{start} Uhr"
+
+
 def parse_preis(text):
     """Wandelt beispielsweise '4,50' oder '4.50' in Cent um."""
     fehler = "Bitte einen gültigen Preis eingeben, z. B. 4,50."

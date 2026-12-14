@@ -12,7 +12,7 @@ from flask import (
 )
 
 from ..database import connect_db
-from ..helpers import WEEKDAYS, resolve_ansicht
+from ..helpers import WEEKDAYS, format_uhrzeit, resolve_ansicht
 from ..pdfs import create_report_pdf
 
 
@@ -63,6 +63,7 @@ def get_week_positions(start, ende):
                    o.customer_name,
                    o.order_date,
                    o.order_time,
+                   o.order_time_end,
                    oi.quantity,
                    oi.bundle_id
             FROM order_items oi
@@ -126,7 +127,10 @@ def get_week_categories(start, ende):
                 f"{WEEKDAYS[tag.weekday()][:2]}, "
                 f"{tag.strftime('%d.%m.')}"
             ),
-            "uhrzeit": row["order_time"],
+            "uhrzeit": format_uhrzeit(
+                row["order_time"],
+                row["order_time_end"],
+            ),
             "anzahl": row["quantity"],
             "im_buefett": row["bundle_id"] is not None,
         })
