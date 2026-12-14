@@ -20,6 +20,11 @@ __pycache__/
 *.pyc
 venv/
 .venv/
+<<<<<<< HEAD
 
 #Sonstige
 architektur_ueberblick.md
+=======
+cm_venv/
+**/.DS_Store
+>>>>>>> 4633c085a759bf724d057db51d9efaa976163620
