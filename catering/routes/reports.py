@@ -50,6 +50,14 @@ def get_week_summary(start, ende):
     return rows, bestellungen
 
 
+def _ist_spanferkel_zerlegen(row):
+    """Erkennt die Zusatzleistung 'Spanferkel zerlegen' als Option statt Produkt."""
+    return (
+        row["category_name"] == "Spanferkel"
+        and "zerlegen" in row["product_name"].lower()
+    )
+
+
 def get_week_positions(start, ende):
     """Liest Einzelpositionen mit Kunde, Datum, Uhrzeit und Kategorie."""
     with closing(connect_db()) as connection:
@@ -60,10 +68,12 @@ def get_week_positions(start, ende):
                    p.unit,
                    COALESCE(c.name, 'Ohne Kategorie') AS category_name,
                    COALESCE(c.sort_order, 9999) AS category_sort,
+                   o.id AS order_id,
                    o.customer_name,
                    o.order_date,
                    o.order_time,
                    o.order_time_end,
+                   o.fulfillment_type,
                    oi.quantity,
                    oi.bundle_id
             FROM order_items oi
@@ -80,9 +90,19 @@ def get_week_positions(start, ende):
 
 def get_week_categories(start, ende):
     """Gruppiert Positionen nach Kategorie und Produkt."""
+    rows = get_week_positions(start, ende)
+    zerlegen_order_ids = {
+        row["order_id"]
+        for row in rows
+        if _ist_spanferkel_zerlegen(row)
+    }
+
     kategorien = []
 
-    for row in get_week_positions(start, ende):
+    for row in rows:
+        if _ist_spanferkel_zerlegen(row):
+            continue
+
         if (
             not kategorien
             or kategorien[-1]["name"] != row["category_name"]
@@ -131,6 +151,12 @@ def get_week_categories(start, ende):
                 row["order_time"],
                 row["order_time_end"],
             ),
+            "uebergabe": (
+                "Abholung"
+                if row["fulfillment_type"] == "abholung"
+                else "Lieferung"
+            ),
+            "zerlegen": row["order_id"] in zerlegen_order_ids,
             "anzahl": row["quantity"],
             "im_buefett": row["bundle_id"] is not None,
         })

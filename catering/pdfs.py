@@ -114,7 +114,7 @@ def create_order_pdf(order, items, total_cents):
     doc = SimpleDocTemplate(
         buffer,
         pagesize=A5,
-        leftMargin=1 * cm,
+        leftMargin=2.5 * cm,
         rightMargin=1 * cm,
         topMargin=1 * cm,
         bottomMargin=1 * cm,
@@ -130,7 +130,7 @@ def create_order_pdf(order, items, total_cents):
                 right,
             ),
         ]],
-        colWidths=[3.3 * cm, 4.7 * cm, 4.8 * cm],
+        colWidths=[1.3 * cm, 5.5 * cm, 4.5 * cm],
     )
 
     header.setStyle(
@@ -298,15 +298,17 @@ def create_report_pdf(kategorien, zeitraum, art):
         story.append(Spacer(1, 0.5 * cm))
 
         mit_kg = kategorie["mit_kg"]
-        spalten = 5 if mit_kg else 4
+        spalten = 7 if mit_kg else 4
 
         if mit_kg:
             breiten = [
-                5.9 * cm,
-                3.5 * cm,
-                3.6 * cm,
-                2.5 * cm,
-                2.5 * cm,
+                4.5 * cm,
+                2.3 * cm,
+                3.4 * cm,
+                1.6 * cm,
+                2.3 * cm,
+                2.1 * cm,
+                1.8 * cm,
             ]
         else:
             breiten = [
@@ -319,7 +321,7 @@ def create_report_pdf(kategorien, zeitraum, art):
         kopf = ["Kundenname", "Tag", "Uhrzeit"]
 
         if mit_kg:
-            kopf.append("kg")
+            kopf.extend(["kg", "Übergabe", "Zerlegen"])
 
         kopf.append("Anzahl")
 
@@ -370,6 +372,15 @@ def create_report_pdf(kategorien, zeitraum, art):
                 if mit_kg:
                     zellen.append(
                         Paragraph(escape(produkt["kg"]), base)
+                    )
+                    zellen.append(
+                        Paragraph(escape(pos["uebergabe"]), base)
+                    )
+                    zellen.append(
+                        Paragraph(
+                            "Ja" if pos["zerlegen"] else "Nein",
+                            bold if pos["zerlegen"] else base,
+                        )
                     )
 
                 zellen.append(

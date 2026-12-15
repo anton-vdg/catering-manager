@@ -35,11 +35,7 @@ def main():
 
     # Der Backup-Thread wird nur beim tatsächlichen Start gestartet,
     # nicht beim bloßen Import eines Moduls.
-    threading.Thread(
-        target=backup_loop,
-        daemon=True,
-        name="database-backups",
-    ).start()
+    threading.Thread(target=backup_loop, daemon=True, name="database-backups",).start()
 
     lokal_url = f"http://127.0.0.1:{PORT}"
 

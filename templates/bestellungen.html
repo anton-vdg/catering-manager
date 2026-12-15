@@ -392,7 +392,11 @@
                   <th>Kundenname</th>
                   <th>Tag</th>
                   <th>Uhrzeit</th>
-                  {% if kategorie['mit_kg'] %}<th>kg</th>{% endif %}
+                  {% if kategorie['mit_kg'] %}
+                    <th>kg</th>
+                    <th>Übergabe</th>
+                    <th>Zerlegen</th>
+                  {% endif %}
                   <th>Anzahl</th>
                 </tr>
               </thead>
@@ -400,7 +404,7 @@
               <tbody>
                 {% for p in kategorie['produkte'] %}
                   <tr class="produktzeile">
-                    <td colspan="{{ 5 if kategorie['mit_kg'] else 4 }}">
+                    <td colspan="{{ 7 if kategorie['mit_kg'] else 4 }}">
                       {{ p['name'] }}
                     </td>
                   </tr>
@@ -413,6 +417,14 @@
 
                       {% if kategorie['mit_kg'] %}
                         <td>{{ p['kg'] }}</td>
+                        <td>{{ pos['uebergabe'] }}</td>
+                        <td>
+                          {% if pos['zerlegen'] %}
+                            <strong>Ja</strong>
+                          {% else %}
+                            Nein
+                          {% endif %}
+                        </td>
                       {% endif %}
 
                       <td>
@@ -425,7 +437,7 @@
                   {% endfor %}
 
                   <tr class="gesamtzeile">
-                    <td colspan="{{ 4 if kategorie['mit_kg'] else 3 }}">Gesamt</td>
+                    <td colspan="{{ 6 if kategorie['mit_kg'] else 3 }}">Gesamt</td>
                     <td>{{ p['total'] }}</td>
                   </tr>
                 {% endfor %}
