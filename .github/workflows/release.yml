@@ -17,6 +17,8 @@ permissions:
 jobs:
   build-and-release:
     runs-on: windows-latest
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
 
     steps:
       - name: Repository auschecken
@@ -35,13 +37,7 @@ jobs:
       - name: Version setzen
         shell: pwsh
         run: |
-          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            "${{ inputs.tag }}"
-          } else {
-            "${{ github.ref_name }}"
-          }
-          $tag | Set-Content -Path "VERSION" -Encoding UTF8 -NoNewline
-          "RELEASE_TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append
+          $env:RELEASE_TAG | Set-Content -Path "VERSION" -Encoding UTF8 -NoNewline
 
       - name: Catering-Manager.exe bauen
         run: |
