@@ -298,32 +298,129 @@ def create_report_pdf(kategorien, zeitraum, art):
         story.append(Spacer(1, 0.5 * cm))
 
         mit_kg = kategorie["mit_kg"]
-        spalten = 7 if mit_kg else 4
 
         if mit_kg:
+            # Spanferkel im PDF chronologisch nach Tag und Uhrzeit listen
+            # (nicht getrennt nach Gewicht/Produkt).
+            spalten = 7
             breiten = [
-                4.5 * cm,
                 2.3 * cm,
                 3.4 * cm,
+                4.5 * cm,
                 1.6 * cm,
                 2.3 * cm,
                 2.1 * cm,
                 1.8 * cm,
             ]
-        else:
-            breiten = [
-                7.4 * cm,
-                3.5 * cm,
-                3.6 * cm,
-                3.5 * cm,
+            kopf = [
+                "Tag",
+                "Uhrzeit",
+                "Kundenname",
+                "kg",
+                "Übergabe",
+                "Zerlegen",
+                "Anzahl",
             ]
 
-        kopf = ["Kundenname", "Tag", "Uhrzeit"]
+            daten = [[Paragraph(text, bold) for text in kopf]]
+            stil = [
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LINEBELOW", (0, 0), (-1, 0), 1, colors.black),
+            ]
 
-        if mit_kg:
-            kopf.extend(["kg", "Übergabe", "Zerlegen"])
+            alle_positionen = []
+            for produkt in kategorie["produkte"]:
+                kg_text = (
+                    produkt["kg"]
+                    if produkt["kg"] != "–"
+                    else produkt["name"]
+                )
+                for pos in produkt["positionen"]:
+                    alle_positionen.append((pos, kg_text))
 
-        kopf.append("Anzahl")
+            alle_positionen.sort(
+                key=lambda eintrag: (
+                    eintrag[0].get("order_date", ""),
+                    eintrag[0].get("order_time", ""),
+                    eintrag[0]["kunde"].lower(),
+                )
+            )
+
+            gesamt_anzahl = 0
+            vorheriger_tag = None
+
+            for pos, kg_text in alle_positionen:
+                aktueller_tag = pos.get("order_date", pos["tag"])
+                if vorheriger_tag is not None and aktueller_tag != vorheriger_tag:
+                    stil.append(
+                        (
+                            "LINEABOVE",
+                            (0, len(daten)),
+                            (-1, len(daten)),
+                            0.5,
+                            colors.grey,
+                        )
+                    )
+                vorheriger_tag = aktueller_tag
+
+                anzahl = str(pos["anzahl"])
+                if pos["im_buefett"]:
+                    anzahl += " (im Büfett)"
+
+                gesamt_anzahl += pos["anzahl"]
+                daten.append([
+                    Paragraph(escape(pos["tag"]), bold),
+                    Paragraph(escape(pos["uhrzeit"]), base),
+                    Paragraph(escape(pos["kunde"]), base),
+                    Paragraph(escape(kg_text), base),
+                    Paragraph(escape(pos["uebergabe"]), base),
+                    Paragraph(
+                        "Ja" if pos["zerlegen"] else "Nein",
+                        bold if pos["zerlegen"] else base,
+                    ),
+                    Paragraph(escape(anzahl), base),
+                ])
+
+            zeile = len(daten)
+            daten.append(
+                [Paragraph("Gesamt", bold)]
+                + [""] * (spalten - 2)
+                + [Paragraph(str(gesamt_anzahl), bold)]
+            )
+            stil.append(("SPAN", (0, zeile), (spalten - 2, zeile)))
+            stil.append(("LINEABOVE", (0, zeile), (-1, zeile), 1, colors.black))
+
+            tabelle = Table(
+                daten,
+                colWidths=breiten,
+                repeatRows=1,
+            )
+            tabelle.setStyle(TableStyle(stil))
+            story.append(tabelle)
+
+            groessen = [
+                f"{p['total']} × {p['kg'] if p['kg'] != '–' else p['name']}"
+                for p in kategorie["produkte"]
+                if p["total"] > 0
+            ]
+            if groessen:
+                story.append(Spacer(1, 0.35 * cm))
+                story.append(
+                    Paragraph(
+                        f"<b>Größen:</b> {escape(' · '.join(groessen))}",
+                        base,
+                    )
+                )
+            continue
+
+        spalten = 4
+        breiten = [
+            7.4 * cm,
+            3.5 * cm,
+            3.6 * cm,
+            3.5 * cm,
+        ]
+        kopf = ["Kundenname", "Tag", "Uhrzeit", "Anzahl"]
 
         daten = [
             [Paragraph(text, bold) for text in kopf]
@@ -367,25 +464,8 @@ def create_report_pdf(kategorien, zeitraum, art):
                         escape(pos["uhrzeit"]),
                         base,
                     ),
+                    Paragraph(escape(anzahl), base),
                 ]
-
-                if mit_kg:
-                    zellen.append(
-                        Paragraph(escape(produkt["kg"]), base)
-                    )
-                    zellen.append(
-                        Paragraph(escape(pos["uebergabe"]), base)
-                    )
-                    zellen.append(
-                        Paragraph(
-                            "Ja" if pos["zerlegen"] else "Nein",
-                            bold if pos["zerlegen"] else base,
-                        )
-                    )
-
-                zellen.append(
-                    Paragraph(escape(anzahl), base)
-                )
 
                 daten.append(zellen)
 

@@ -143,6 +143,8 @@ def get_week_categories(start, ende):
         produkt["total"] += row["quantity"]
         produkt["positionen"].append({
             "kunde": row["customer_name"],
+            "order_date": row["order_date"],
+            "order_time": row["order_time"],
             "tag": (
                 f"{WEEKDAYS[tag.weekday()][:2]}, "
                 f"{tag.strftime('%d.%m.')}"
