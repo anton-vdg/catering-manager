@@ -47,6 +47,31 @@ def _pruefe_uhrzeit_bereich(start, ende):
     return None
 
 
+def _speichere_kunde(connection, name, phone, address):
+    """Legt einen neuen Kunden im Kundenstamm an oder ergänzt fehlende Adresse."""
+    vorhanden = connection.execute(
+        """
+        SELECT id, address FROM customers
+        WHERE lower(name) = lower(?) AND phone = ?
+        """,
+        (name, phone),
+    ).fetchone()
+
+    if vorhanden is None:
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO customers (name, phone, address)
+            VALUES (?, ?, ?)
+            """,
+            (name, phone, address),
+        )
+    elif address and not vorhanden["address"]:
+        connection.execute(
+            "UPDATE customers SET address = ? WHERE id = ?",
+            (address, vorhanden["id"]),
+        )
+
+
 def _format_order_date(iso_date):
     """Formatiert ein ISO-Datum kurz für Bestellkarten, z. B. Mi, 09.12.2026."""
     tag = date.fromisoformat(iso_date)
@@ -391,6 +416,13 @@ def order_api():
                         bundle_id,
                     ),
                 )
+
+            _speichere_kunde(
+                connection,
+                customer_name,
+                customer_phone,
+                delivery_address,
+            )
 
             connection.commit()
 
