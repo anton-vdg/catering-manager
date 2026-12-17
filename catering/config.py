@@ -19,9 +19,9 @@ BASE_DIR = (
     else Path(__file__).resolve().parent.parent
 )
 
-# Nutzerdaten (data/, zugang.txt):
+# Nutzerdaten (data/, login.txt):
 # - normal: Projektordner
-# - als EXE: direkt neben der Catering Manager.exe
+# - als EXE: direkt neben der Catering-Manager.exe
 DATA_DIR = (
     Path(sys.executable).resolve().parent
     if _is_frozen()
@@ -35,23 +35,36 @@ BACKUP_PREFIX = "products_"
 BACKUP_INTERVAL_SECONDS = 5 * 60
 
 FONT_DIR = BASE_DIR / "static" / "fonts"
-ZUGANG_FILE = DATA_DIR / "zugang.txt"
+LOGIN_FILE = DATA_DIR / "login.txt"
+VERSION_FILE = BASE_DIR / "VERSION"
+GITHUB_REPO = "anton-vdg/catering-manager"
+
+
+def _lade_version():
+    """Liest die aktuelle Versionsnummer aus der Datei VERSION."""
+    try:
+        return VERSION_FILE.read_text(encoding="utf-8").strip() or "dev"
+    except OSError:
+        return "dev"
+
+
+APP_VERSION = _lade_version()
 
 
 def _lade_zugangsdaten():
-    """Liest Benutzername und Passwort aus Umgebungsvariablen oder zugang.txt."""
+    """Liest Benutzername und Passwort aus Umgebungsvariablen oder login.txt."""
     env_user = os.environ.get("CATERING_USER", "")
     env_pass = os.environ.get("CATERING_PASS", "")
     if env_user or env_pass:
         return env_user, env_pass
 
-    if not ZUGANG_FILE.is_file():
+    if not LOGIN_FILE.is_file():
         return "", ""
 
     user = ""
     password = ""
     try:
-        zeilen = ZUGANG_FILE.read_text(encoding="utf-8-sig").splitlines()
+        zeilen = LOGIN_FILE.read_text(encoding="utf-8-sig").splitlines()
     except OSError:
         return "", ""
 

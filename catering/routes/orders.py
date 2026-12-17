@@ -16,7 +16,7 @@ from flask import (
 )
 
 from ..database import connect_db
-from ..helpers import WEEKDAYS, resolve_ansicht
+from ..helpers import WEEKDAYS, format_uhrzeit, resolve_ansicht
 from ..pdfs import create_order_pdf
 from .reports import get_week_categories, get_week_summary
 
@@ -33,6 +33,45 @@ def _ist_gueltige_uhrzeit(wert):
     return bool(_TIME_PATTERN.fullmatch(wert))
 
 
+def _pruefe_uhrzeit_bereich(start, ende):
+    """Prüft Start- und optionale End-Uhrzeit; liefert Fehlermeldung oder None."""
+    if not _ist_gueltige_uhrzeit(start):
+        return "Ungültige Start-Uhrzeit (Format HH:MM)."
+
+    if ende:
+        if not _ist_gueltige_uhrzeit(ende):
+            return "Ungültige End-Uhrzeit (Format HH:MM)."
+        if ende <= start:
+            return "Die End-Uhrzeit muss nach der Start-Uhrzeit liegen."
+
+    return None
+
+
+def _speichere_kunde(connection, name, phone, address):
+    """Legt einen neuen Kunden im Kundenstamm an oder ergänzt fehlende Adresse."""
+    vorhanden = connection.execute(
+        """
+        SELECT id, address FROM customers
+        WHERE lower(name) = lower(?) AND phone = ?
+        """,
+        (name, phone),
+    ).fetchone()
+
+    if vorhanden is None:
+        connection.execute(
+            """
+            INSERT OR IGNORE INTO customers (name, phone, address)
+            VALUES (?, ?, ?)
+            """,
+            (name, phone, address),
+        )
+    elif address and not vorhanden["address"]:
+        connection.execute(
+            "UPDATE customers SET address = ? WHERE id = ?",
+            (address, vorhanden["id"]),
+        )
+
+
 def _format_order_date(iso_date):
     """Formatiert ein ISO-Datum kurz für Bestellkarten, z. B. Mi, 09.12.2026."""
     tag = date.fromisoformat(iso_date)
@@ -46,6 +85,10 @@ def _attach_order_items(connection, order_rows):
     for order_row in order_rows:
         order = dict(order_row)
         order["date_label"] = _format_order_date(order["order_date"])
+        order["time_label"] = format_uhrzeit(
+            order["order_time"],
+            order.get("order_time_end", ""),
+        )
 
         item_rows = connection.execute(
             """
@@ -90,20 +133,6 @@ def get_orders_for_range(start_date, end_date):
             ORDER BY order_date, order_time
             """,
             (start_date, end_date),
-        ).fetchall()
-        return _attach_order_items(connection, order_rows)
-
-
-def get_upcoming_orders(from_date):
-    """Liest alle Bestellungen ab einschließlich from_date."""
-    with closing(connect_db()) as connection:
-        order_rows = connection.execute(
-            """
-            SELECT * FROM orders
-            WHERE order_date >= ?
-            ORDER BY order_date, order_time
-            """,
-            (from_date,),
         ).fetchall()
         return _attach_order_items(connection, order_rows)
 
@@ -220,6 +249,7 @@ def order_api():
         "customer_phone",
         "order_date",
         "order_time",
+        "order_time_end",
         "fulfillment_type",
         "notes",
     )
@@ -237,6 +267,7 @@ def order_api():
     customer_phone = data.get("customer_phone", "").strip()
     order_date = data.get("order_date", "").strip()
     order_time = data.get("order_time", "").strip()
+    order_time_end = data.get("order_time_end", "").strip()
     fulfillment_type = data.get("fulfillment_type", "").strip()
     notes = data.get("notes", "").strip()
     items = data.get("items", [])
@@ -280,9 +311,10 @@ def order_api():
             "error": "Ungültiges Datum."
         }), 400
 
-    if not _ist_gueltige_uhrzeit(order_time):
+    zeit_fehler = _pruefe_uhrzeit_bereich(order_time, order_time_end)
+    if zeit_fehler:
         return jsonify({
-            "error": "Ungültige Uhrzeit (Format HH:MM)."
+            "error": zeit_fehler
         }), 400
 
     with closing(connect_db()) as connection:
@@ -291,8 +323,9 @@ def order_api():
                 """
                 INSERT INTO orders
                     (customer_name, delivery_address, customer_phone,
-                     order_date, order_time, fulfillment_type, notes)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                     order_date, order_time, order_time_end,
+                     fulfillment_type, notes)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     customer_name,
@@ -300,6 +333,7 @@ def order_api():
                     customer_phone,
                     order_date,
                     order_time,
+                    order_time_end,
                     fulfillment_type,
                     notes,
                 ),
@@ -383,6 +417,13 @@ def order_api():
                     ),
                 )
 
+            _speichere_kunde(
+                connection,
+                customer_name,
+                customer_phone,
+                delivery_address,
+            )
+
             connection.commit()
 
         except _Bestellfehler as fehler:
@@ -412,15 +453,12 @@ def order_api():
 
 
 def day_view():
-    """Zentrale Bestellungen-Seite: Kommende, Tag, Woche, Monat, Jahr & Suche."""
+    """Zentrale Bestellungen-Seite: Tag, Woche, Monat, Jahr & Suche."""
     heute = date.today().isoformat()
     search_term = request.args.get("q", "").strip()
     modus = request.args.get("modus", "").strip()
 
-    if not modus and request.args.get("ansicht") == "kommende":
-        modus = "kommende"
-
-    if modus not in ("kommende", "tag", "woche", "monat", "jahr"):
+    if modus not in ("tag", "woche", "monat", "jahr"):
         modus = "tag"
 
     ganze_woche = request.args.get("ganze_woche") == "1"
@@ -430,7 +468,7 @@ def day_view():
         darstellung = "kueche" if modus == "woche" else "bestellungen"
 
     zeitraum = resolve_ansicht(
-        "tag" if modus == "kommende" else modus,
+        modus,
         request.args.get("date", heute),
         ganze_woche=ganze_woche,
     )
@@ -442,8 +480,6 @@ def day_view():
 
     if search_term:
         orders = search_orders(search_term)
-    elif modus == "kommende":
-        orders = get_upcoming_orders(heute)
     else:
         start = zeitraum["start"].isoformat()
         ende = zeitraum["ende"].isoformat()
@@ -456,7 +492,7 @@ def day_view():
             kategorien = get_week_categories(start, ende)
 
     return render_template(
-        "bestelluebersicht.html",
+        "bestellungen.html",
         modus=modus,
         darstellung=darstellung,
         search_term=search_term,
@@ -478,8 +514,7 @@ def day_view():
 def legacy_bestelluebersicht():
     """Leitet die bisherige URL /bestelluebersicht auf /bestellungen um."""
     params = dict(request.args)
-    if params.pop("ansicht", None) == "kommende":
-        params["modus"] = "kommende"
+    params.pop("ansicht", None)
     return redirect(url_for("day_view", **params))
 
 
@@ -503,8 +538,6 @@ def delete_order(order_id):
 
     if search_term:
         return redirect(url_for("day_view", q=search_term))
-    if modus == "kommende":
-        return redirect(url_for("day_view", modus="kommende"))
 
     params = {"modus": modus, "date": selected_date}
     if darstellung in ("bestellungen", "kueche"):
@@ -530,7 +563,7 @@ def order_bearbeiten(order_id):
 
         def zeige_formular(werte, positionen, fehler_text=None):
             return render_template(
-                "order_edit.html",
+                "bestellung_bearbeiten.html",
                 order=werte,
                 items=positionen,
                 fehler=fehler_text,
@@ -563,6 +596,10 @@ def order_bearbeiten(order_id):
             "order_time",
             "",
         ).strip()
+        order_time_end = request.form.get(
+            "order_time_end",
+            "",
+        ).strip()
         fulfillment_type = request.form.get(
             "fulfillment_type",
             "",
@@ -576,6 +613,7 @@ def order_bearbeiten(order_id):
             "delivery_address": delivery_address,
             "order_date": order_date,
             "order_time": order_time,
+            "order_time_end": order_time_end,
             "fulfillment_type": fulfillment_type,
             "notes": notes,
         }
@@ -615,11 +653,12 @@ def order_bearbeiten(order_id):
                 "Ungültiges Datum.",
             )
 
-        if not _ist_gueltige_uhrzeit(order_time):
+        zeit_fehler = _pruefe_uhrzeit_bereich(order_time, order_time_end)
+        if zeit_fehler:
             return zeige_formular(
                 neue_werte,
                 [dict(item) for item in items],
-                "Ungültige Uhrzeit (Format HH:MM).",
+                zeit_fehler,
             )
 
         try:
@@ -628,7 +667,8 @@ def order_bearbeiten(order_id):
                 UPDATE orders
                 SET customer_name = ?, customer_phone = ?,
                     delivery_address = ?, order_date = ?,
-                    order_time = ?, fulfillment_type = ?, notes = ?
+                    order_time = ?, order_time_end = ?,
+                    fulfillment_type = ?, notes = ?
                 WHERE id = ?
                 """,
                 (
@@ -637,6 +677,7 @@ def order_bearbeiten(order_id):
                     delivery_address,
                     order_date,
                     order_time,
+                    order_time_end,
                     fulfillment_type,
                     notes,
                     order_id,
@@ -896,8 +937,9 @@ def order_duplizieren(order_id):
             """
             INSERT INTO orders
                 (customer_name, delivery_address, customer_phone,
-                 order_date, order_time, fulfillment_type, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+                 order_date, order_time, order_time_end,
+                 fulfillment_type, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 order["customer_name"],
@@ -905,6 +947,7 @@ def order_duplizieren(order_id):
                 order["customer_phone"],
                 date.today().isoformat(),
                 order["order_time"],
+                order["order_time_end"],
                 order["fulfillment_type"],
                 order["notes"],
             ),

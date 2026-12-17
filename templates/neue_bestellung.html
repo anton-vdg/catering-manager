@@ -70,18 +70,25 @@
           name="adresse"
           type="text"
           placeholder="Bei Lieferung erforderlich"
+          autocomplete="off"
+          data-address-autocomplete
         >
+      </div>
+
+      <div class="field">
+        <label for="datum">Datum *</label>
+        <input id="datum" name="datum" type="date" required>
       </div>
 
       <div class="field-row">
         <div class="field">
-          <label for="datum">Datum *</label>
-          <input id="datum" name="datum" type="date" required>
+          <label for="uhrzeit">Uhrzeit von *</label>
+          <input id="uhrzeit" name="uhrzeit" type="time" required>
         </div>
 
         <div class="field">
-          <label for="uhrzeit">Uhrzeit *</label>
-          <input id="uhrzeit" name="uhrzeit" type="time" required>
+          <label for="uhrzeit-bis">Uhrzeit bis</label>
+          <input id="uhrzeit-bis" name="uhrzeit-bis" type="time">
         </div>
       </div>
 

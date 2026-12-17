@@ -21,31 +21,6 @@ def connect_db():
     return connection
 
 
-def _migrate_order_items_tax_rate(db):
-    """Ergänzt order_items.tax_rate in bestehenden Datenbanken."""
-    spalten = {
-        row["name"]
-        for row in db.execute("PRAGMA table_info(order_items)").fetchall()
-    }
-    if "tax_rate" not in spalten:
-        db.execute(
-            """
-            ALTER TABLE order_items
-            ADD COLUMN tax_rate INTEGER NOT NULL DEFAULT 7
-                CHECK (tax_rate IN (7, 19))
-            """
-        )
-        db.execute(
-            """
-            UPDATE order_items
-            SET tax_rate = COALESCE(
-                (SELECT p.tax_rate FROM products p WHERE p.id = order_items.product_id),
-                7
-            )
-            """
-        )
-
-
 def init_db():
     """Erstellt die Tabellen und lädt die Produkt-Startdaten."""
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -60,6 +35,5 @@ def init_db():
     with closing(connect_db()) as db:
         db.execute("PRAGMA journal_mode = WAL")
         db.executescript(schema)
-        _migrate_order_items_tax_rate(db)
         db.executescript(produktliste)
         db.commit()

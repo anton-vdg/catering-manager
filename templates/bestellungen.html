@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% set nur_summen = modus in ['monat', 'jahr'] %}
-{% set zeige_bestellkarten = search_term or modus == 'kommende' or (modus in ['tag', 'woche'] and darstellung == 'bestellungen') %}
+{% set zeige_bestellkarten = search_term or (modus in ['tag', 'woche'] and darstellung == 'bestellungen') %}
 
 {% block titel %}Bestellungen – Catering Manager{% endblock %}
 
@@ -13,8 +13,6 @@
     <p>
       {% if search_term %}
         Suchergebnisse für „{{ search_term }}“.
-      {% elif modus == 'kommende' %}
-        Alle kommenden Bestellungen ab heute.
       {% else %}
         Bestellungen, Küchenplanung und Umsatz für {{ zeitraum }}.
       {% endif %}
@@ -33,12 +31,6 @@
 <section class="card">
   <div class="card-body form-grid">
     <nav class="tabs" aria-label="Zeitraum auswählen">
-      <a
-        href="/bestellungen?modus=kommende"
-        class="{{ 'active' if not search_term and modus == 'kommende' else '' }}"
-        {% if not search_term and modus == 'kommende' %}aria-current="page"{% endif %}
-      >Kommende</a>
-
       <a
         href="/bestellungen?modus=tag&date={{ selected_date }}"
         class="{{ 'active' if not search_term and modus == 'tag' else '' }}"
@@ -85,7 +77,7 @@
       {% endif %}
     </form>
 
-    {% if not search_term and modus != 'kommende' %}
+    {% if not search_term %}
       <form class="filter-bar" method="get" action="/bestellungen">
         <input type="hidden" name="modus" value="{{ modus }}">
         {% if modus in ['tag', 'woche'] %}
@@ -158,7 +150,7 @@
   </div>
 </section>
 
-{% if not search_term and modus != 'kommende' %}
+{% if not search_term %}
   <div class="stats-grid">
     <div class="stat-card">
       <span>Bestellungen</span>
@@ -177,8 +169,6 @@
     <h2>
       {% if search_term %}
         Suchergebnisse
-      {% elif modus == 'kommende' %}
-        Kommende Bestellungen
       {% elif zeige_bestellkarten %}
         Bestellungen
       {% else %}
@@ -237,17 +227,32 @@
               {% if search_term or modus != 'tag' %}
                 {{ order['date_label'] }} ·
               {% endif %}
-              {{ order['order_time'] }} Uhr
+              {{ order['time_label'] }}
             </strong>
           </div>
 
           <div class="bestellung-details">
             {% if order['delivery_address'] %}
-              <p><strong>Adresse:</strong> {{ order['delivery_address'] }}</p>
+              <p>
+                <strong>Adresse:</strong>
+                <a
+                  href="{{ order['delivery_address']|maps_url }}"
+                  target="_blank"
+                  rel="noopener"
+                >{{ order['delivery_address'] }}</a>
+              </p>
             {% endif %}
 
             {% if order['customer_phone'] %}
-              <p><strong>Telefon:</strong> {{ order['customer_phone'] }}</p>
+              {% set tel = order['customer_phone']|tel_href %}
+              <p>
+                <strong>Telefon:</strong>
+                {% if tel %}
+                  <a href="{{ tel }}">{{ order['customer_phone'] }}</a>
+                {% else %}
+                  {{ order['customer_phone'] }}
+                {% endif %}
+              </p>
             {% endif %}
 
             {% if order['notes'] %}
@@ -346,8 +351,6 @@
       <p>
         {% if search_term %}
           Für „{{ search_term }}“ wurden keine Bestellungen gefunden.
-        {% elif modus == 'kommende' %}
-          Es sind aktuell keine kommenden Bestellungen gespeichert.
         {% else %}
           In diesem Zeitraum gibt es noch keine Bestellungen.
         {% endif %}
@@ -389,7 +392,11 @@
                   <th>Kundenname</th>
                   <th>Tag</th>
                   <th>Uhrzeit</th>
-                  {% if kategorie['mit_kg'] %}<th>kg</th>{% endif %}
+                  {% if kategorie['mit_kg'] %}
+                    <th>kg</th>
+                    <th>Übergabe</th>
+                    <th>Zerlegen</th>
+                  {% endif %}
                   <th>Anzahl</th>
                 </tr>
               </thead>
@@ -397,7 +404,7 @@
               <tbody>
                 {% for p in kategorie['produkte'] %}
                   <tr class="produktzeile">
-                    <td colspan="{{ 5 if kategorie['mit_kg'] else 4 }}">
+                    <td colspan="{{ 7 if kategorie['mit_kg'] else 4 }}">
                       {{ p['name'] }}
                     </td>
                   </tr>
@@ -406,10 +413,18 @@
                     <tr>
                       <td>{{ pos['kunde'] }}</td>
                       <td>{{ pos['tag'] }}</td>
-                      <td>{{ pos['uhrzeit'] }} Uhr</td>
+                      <td>{{ pos['uhrzeit'] }}</td>
 
                       {% if kategorie['mit_kg'] %}
                         <td>{{ p['kg'] }}</td>
+                        <td>{{ pos['uebergabe'] }}</td>
+                        <td>
+                          {% if pos['zerlegen'] %}
+                            <strong>Ja</strong>
+                          {% else %}
+                            Nein
+                          {% endif %}
+                        </td>
                       {% endif %}
 
                       <td>
@@ -422,7 +437,7 @@
                   {% endfor %}
 
                   <tr class="gesamtzeile">
-                    <td colspan="{{ 4 if kategorie['mit_kg'] else 3 }}">Gesamt</td>
+                    <td colspan="{{ 6 if kategorie['mit_kg'] else 3 }}">Gesamt</td>
                     <td>{{ p['total'] }}</td>
                   </tr>
                 {% endfor %}

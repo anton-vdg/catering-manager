@@ -1,8 +1,8 @@
 // =====================================================================
-// order.js – Logik der Bestellseite (home.html)
+// order.js – Logik der Bestellseite (neue_bestellung.html)
 //
-// Diese Datei wird von der Route order_script() in app.py ausgeliefert
-// und in home.html eingebunden:  <script src="/order.js"></script>
+// Diese Datei wird von der Route order_script() ausgeliefert
+// und in neue_bestellung.html eingebunden:  <script src="/order.js"></script>
 //
 // Aufgaben:
 //   1. Produktsuche -> fragt /api/products
@@ -346,6 +346,7 @@ orderForm.addEventListener("submit", async (event) => {
     customer_phone: document.querySelector("#telefon").value.trim(),
     order_date: document.querySelector("#datum").value,
     order_time: document.querySelector("#uhrzeit").value,
+    order_time_end: document.querySelector("#uhrzeit-bis").value,
     fulfillment_type: selectedFulfillment ? selectedFulfillment.value : "",
     notes: document.querySelector("#notizen").value.trim(),
 

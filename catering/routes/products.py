@@ -337,7 +337,7 @@ def produkt_bearbeiten(product_id):
             teile = lade_teile()
 
             return render_template(
-                "product_edit.html",
+                "produkt_bearbeiten.html",
                 product=werte,
                 categories=categories,
                 teile=teile,

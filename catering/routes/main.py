@@ -6,7 +6,7 @@ from ..config import BASE_DIR
 
 
 def home():
-    return render_template("home.html")
+    return render_template("neue_bestellung.html")
 
 
 def stylesheet():

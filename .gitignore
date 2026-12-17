@@ -2,7 +2,8 @@
 .bat
 .env
 *.local
-zugang.txt
+login.txt
+.version
 
 # PyInstaller-Build
 build/
@@ -15,10 +16,20 @@ data/
 *.db-wal
 *.db-shm
 
+# Editor & macOS
+.DS_Store
+.vscode/
+
 # Python
 __pycache__/
 *.pyc
 venv/
 .venv/
+<<<<<<< HEAD
+
+#Sonstige
+architektur_ueberblick.md
+=======
 cm_venv/
 **/.DS_Store
+>>>>>>> 4633c085a759bf724d057db51d9efaa976163620

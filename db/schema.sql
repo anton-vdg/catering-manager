@@ -58,7 +58,8 @@ CREATE TABLE IF NOT EXISTS orders (
   customer_phone TEXT NOT NULL,
   delivery_address TEXT,          -- darf leer sein, daher kein NOT NULL
   order_date TEXT NOT NULL,       -- Format "2026-11-12"
-  order_time TEXT NOT NULL,       -- Format "18:30"
+  order_time TEXT NOT NULL,       -- Start-Uhrzeit, Format "17:00"
+  order_time_end TEXT NOT NULL DEFAULT '', -- optionale End-Uhrzeit, Format "17:30"
   -- Nur diese zwei Werte sind erlaubt.
   fulfillment_type TEXT NOT NULL
     CHECK (fulfillment_type IN ('abholung', 'lieferung')),

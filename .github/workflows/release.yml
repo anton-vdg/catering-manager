@@ -1,0 +1,67 @@
+name: Release Windows EXE
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release-Tag (z. B. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v4
+
+      - name: Python 3.13 einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Abhaengigkeiten und PyInstaller installieren
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Version setzen
+        shell: pwsh
+        run: |
+          $env:RELEASE_TAG | Set-Content -Path "VERSION" -Encoding UTF8 -NoNewline
+
+      - name: Catering-Manager.exe bauen
+        run: |
+          python -m PyInstaller --onefile --noconfirm --clean --name "Catering-Manager" --icon "static\icon.ico" --add-data "templates;templates" --add-data "static;static" --add-data "db;db" --add-data "VERSION;." app.py
+
+      - name: Vorlage login.txt erstellen
+        shell: pwsh
+        run: |
+          @"
+          # Zugangsdaten fuer den Catering Manager
+          # Passwort leer lassen, um ohne Anmeldung zu starten.
+          BENUTZER=admin
+          PASSWORT=
+          # Nur noetig, falls das GitHub-Repository privat ist:
+          # GITHUB_TOKEN=
+          "@ | Set-Content -Path "dist\login.txt" -Encoding UTF8
+
+      - name: GitHub Release veroeffentlichen
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: Catering Manager ${{ env.RELEASE_TAG }}
+          generate_release_notes: true
+          files: |
+            dist/Catering-Manager.exe
+            Update.bat
+            dist/login.txt

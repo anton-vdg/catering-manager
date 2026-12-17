@@ -1,7 +1,7 @@
 // =====================================================================
 // order_edit.js – Produktsuche auf der Bearbeiten-Seite
 //
-// Eingebunden in order_edit.html:
+// Eingebunden in bestellung_bearbeiten.html:
 //   <script src="/order_edit.js"></script>
 //
 // Aufgabe: Produkte suchen und als neue Position in die Bestellung legen.

@@ -4,7 +4,7 @@ Catering Manager – Startdatei.
 Starten:
     python app.py
 
-Die eigentliche Anwendung liegt im Paket scripts/.
+Die eigentliche Anwendung liegt im Paket catering/.
 """
 
 import socket
@@ -13,10 +13,10 @@ import webbrowser
 
 from waitress import serve
 
-from scripts import create_app
-from scripts.backups import backup_loop
-from scripts.config import HOST, PORT
-from scripts.database import init_db
+from catering import create_app
+from catering.backups import backup_loop
+from catering.config import APP_VERSION, HOST, PORT
+from catering.database import init_db
 
 
 def wlan_ip():
@@ -36,14 +36,11 @@ def main():
 
     # Der Backup-Thread wird nur beim tatsächlichen Start gestartet,
     # nicht beim bloßen Import eines Moduls.
-    threading.Thread(
-        target=backup_loop,
-        daemon=True,
-        name="database-backups",
-    ).start()
+    threading.Thread(target=backup_loop, daemon=True, name="database-backups",).start()
 
     lokal_url = f"http://127.0.0.1:{PORT}"
 
+    print(f"Catering Manager {APP_VERSION}")
     print(f"Am Rechner:   {lokal_url}")
     print(f"Im WLAN:      http://{wlan_ip()}:{PORT}")
 
