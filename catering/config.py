@@ -1,6 +1,7 @@
 """Zentrale Einstellungen und Dateipfade."""
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -41,7 +42,23 @@ GITHUB_REPO = "anton-vdg/catering-manager"
 
 
 def _lade_version():
-    """Liest die aktuelle Versionsnummer aus der Datei VERSION."""
+    """Liest die aktuelle Versionsnummer (lokal aus Git-Tag, sonst aus VERSION)."""
+    if not _is_frozen():
+        try:
+            ergebnis = subprocess.run(
+                ["git", "describe", "--tags", "--abbrev=0"],
+                cwd=BASE_DIR,
+                capture_output=True,
+                text=True,
+                timeout=2,
+                check=True,
+            )
+            tag = ergebnis.stdout.strip()
+            if tag:
+                return tag
+        except (OSError, subprocess.SubprocessError):
+            pass
+
     try:
         return VERSION_FILE.read_text(encoding="utf-8").strip() or "dev"
     except OSError:

@@ -21,6 +21,21 @@ def connect_db():
     return connection
 
 
+def _migrate_orders_time_end(db):
+    """Ergänzt orders.order_time_end in bestehenden Datenbanken."""
+    spalten = {
+        row["name"]
+        for row in db.execute("PRAGMA table_info(orders)").fetchall()
+    }
+    if "order_time_end" not in spalten:
+        db.execute(
+            """
+            ALTER TABLE orders
+            ADD COLUMN order_time_end TEXT NOT NULL DEFAULT ''
+            """
+        )
+
+
 def init_db():
     """Erstellt die Tabellen und lädt die Produkt-Startdaten."""
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -35,5 +50,6 @@ def init_db():
     with closing(connect_db()) as db:
         db.execute("PRAGMA journal_mode = WAL")
         db.executescript(schema)
+        _migrate_orders_time_end(db)
         db.executescript(produktliste)
         db.commit()
