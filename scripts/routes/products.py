@@ -301,30 +301,47 @@ def produkt_bearbeiten(product_id):
                 (product_id,),
             ).fetchall()
 
-        def zeige_formular(werte, fehler_text=None):
-            teile = lade_teile()
+        def lade_neue_teile(roh_eintraege):
+            """Lädt Name und Einheit für ausgewählte neue Bestandteile (bei Fehlern)."""
+            if not roh_eintraege:
+                return []
 
-            kandidaten = connection.execute(
-                """
-                SELECT id, name FROM products
-                WHERE active = 1
+            ids = [cid for cid, _ in roh_eintraege]
+            platzhalter = ",".join("?" for _ in ids)
+            rows = connection.execute(
+                f"""
+                SELECT id, name, unit
+                FROM products
+                WHERE id IN ({platzhalter})
+                  AND active = 1
                   AND id != ?
                   AND bundle_persons IS NULL
-                  AND id NOT IN (
-                      SELECT component_id FROM bundle_items
-                      WHERE bundle_id = ?
-                  )
-                ORDER BY name
                 """,
-                (product_id, product_id),
+                (*ids, product_id),
             ).fetchall()
+            produkt_map = {row["id"]: row for row in rows}
+
+            ergebnis = []
+            for cid, menge_text in roh_eintraege:
+                row = produkt_map.get(cid)
+                if row is not None:
+                    ergebnis.append({
+                        "id": cid,
+                        "name": row["name"],
+                        "unit": row["unit"],
+                        "quantity": menge_text or "1",
+                    })
+            return ergebnis
+
+        def zeige_formular(werte, fehler_text=None, neue_teile=None):
+            teile = lade_teile()
 
             return render_template(
                 "product_edit.html",
                 product=werte,
                 categories=categories,
                 teile=teile,
-                kandidaten=kandidaten,
+                neue_teile=neue_teile or [],
                 selected_category=zurueck,
                 fehler=fehler_text,
             )
@@ -349,6 +366,25 @@ def produkt_bearbeiten(product_id):
         except ValueError:
             category_id = None
 
+        neue_teil_eintraege = []
+        gesehene_ids = set()
+        for feldname, roh_menge in request.form.items():
+            if not feldname.startswith("neu_teil_"):
+                continue
+
+            id_text = feldname[len("neu_teil_"):]
+            if not id_text.isdigit():
+                continue
+
+            cid = int(id_text)
+            if cid in gesehene_ids:
+                continue
+
+            gesehene_ids.add(cid)
+            neue_teil_eintraege.append((cid, roh_menge.strip()))
+
+        neue_teile_anzeige = lade_neue_teile(neue_teil_eintraege)
+
         werte = {
             "id": product_id,
             "name": name,
@@ -363,17 +399,19 @@ def produkt_bearbeiten(product_id):
             return zeige_formular(
                 werte,
                 "Bitte einen Namen eingeben.",
+                neue_teile_anzeige,
             )
 
         try:
             price_cents = parse_preis(preis_text)
         except ValueError as fehler:
-            return zeige_formular(werte, str(fehler))
+            return zeige_formular(werte, str(fehler), neue_teile_anzeige)
 
         if tax_text not in ("7", "19"):
             return zeige_formular(
                 werte,
                 "Bitte einen Steuersatz wählen.",
+                neue_teile_anzeige,
             )
 
         try:
@@ -390,6 +428,7 @@ def produkt_bearbeiten(product_id):
             return zeige_formular(
                 werte,
                 "Die Personenzahl muss eine ganze Zahl ab 1 sein.",
+                neue_teile_anzeige,
             )
 
         doppelt = connection.execute(
@@ -406,6 +445,7 @@ def produkt_bearbeiten(product_id):
             return zeige_formular(
                 werte,
                 f"„{name}“ gibt es schon.",
+                neue_teile_anzeige,
             )
 
         try:
@@ -427,18 +467,13 @@ def produkt_bearbeiten(product_id):
                 ),
             )
 
-            neu_id_text = request.form.get(
-                "neu_teil_produkt",
-                "",
-            ).strip()
-
             if bundle_persons is None:
                 connection.execute(
                     "DELETE FROM bundle_items WHERE bundle_id = ?",
                     (product_id,),
                 )
 
-                if neu_id_text:
+                if neue_teil_eintraege:
                     raise ValueError(
                         "Für Bestandteile bitte zuerst "
                         "eine Personenzahl eintragen."
@@ -479,18 +514,12 @@ def produkt_bearbeiten(product_id):
                             (menge, product_id, teil["id"]),
                         )
 
-                if neu_id_text:
+                for neu_id, roh_menge in neue_teil_eintraege:
                     try:
-                        neu_id = int(neu_id_text)
-                        neu_menge = int(
-                            request.form.get(
-                                "neu_teil_menge",
-                                "",
-                            ).strip()
-                        )
+                        neu_menge = int(roh_menge)
                     except ValueError:
                         raise ValueError(
-                            "Bitte eine Menge für den "
+                            "Bitte eine Menge für jeden "
                             "neuen Bestandteil eingeben."
                         )
 
@@ -528,7 +557,7 @@ def produkt_bearbeiten(product_id):
 
         except (ValueError, sqlite3.IntegrityError) as fehler:
             connection.rollback()
-            return zeige_formular(werte, str(fehler))
+            return zeige_formular(werte, str(fehler), neue_teile_anzeige)
 
     return zurueck_url(
         hinweis=f"„{name}“ wurde gespeichert."

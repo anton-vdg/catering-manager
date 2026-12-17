@@ -155,7 +155,7 @@
 
               <tbody>
                 {% for teil in teile %}
-                  <tr>
+                  <tr data-existing-component-id="{{ teil['id'] }}">
                     <td>{{ teil['name'] }}</td>
                     <td>{{ teil['unit'] }}</td>
                     <td>
@@ -176,26 +176,54 @@
         </div>
       {% endif %}
 
-      <div class="field-row">
+      <div
+        id="bestandteil-picker"
+        class="form-grid"
+        data-product-id="{{ product['id'] }}"
+      >
         <div class="field">
-          <label for="neu_teil_produkt">Bestandteil hinzufügen</label>
-          <select id="neu_teil_produkt" name="neu_teil_produkt">
-            <option value="">– keiner –</option>
-            {% for k in kandidaten %}
-              <option value="{{ k['id'] }}">{{ k['name'] }}</option>
-            {% endfor %}
-          </select>
+          <label for="bestandteil-suche">Bestandteile suchen und hinzufügen</label>
+          <input
+            id="bestandteil-suche"
+            type="search"
+            placeholder="z. B. Schnitzel oder Kartoffelsalat"
+            autocomplete="off"
+          >
+          <small>
+            Produkt suchen und mit + hinzufügen – es können mehrere Bestandteile
+            vor dem Speichern gesammelt werden.
+          </small>
         </div>
 
-        <div class="field">
-          <label for="neu_teil_menge">Menge</label>
-          <input
-            id="neu_teil_menge"
-            name="neu_teil_menge"
-            type="number"
-            min="1"
-            placeholder="Menge"
+        <div
+          id="bestandteil-suchergebnisse"
+          class="suchergebnisse"
+          aria-live="polite"
+        ></div>
+
+        <div id="neue-bestandteile" class="ausgewaehlte-produkte">
+          <p
+            id="keine-neuen-bestandteile"
+            class="muted"
+            {% if neue_teile %}hidden{% endif %}
           >
+            Noch kein neuer Bestandteil ausgewählt.
+          </p>
+
+          {% for teil in neue_teile %}
+            <div class="bestellposition" data-component-id="{{ teil['id'] }}">
+              <span>{{ teil['name'] }} ({{ teil['unit'] }})</span>
+              <input
+                type="number"
+                min="1"
+                name="neu_teil_{{ teil['id'] }}"
+                value="{{ teil['quantity'] }}"
+                aria-label="Menge für {{ teil['name'] }}"
+                required
+              >
+              <button type="button" data-remove-component>Entfernen</button>
+            </div>
+          {% endfor %}
         </div>
       </div>
     </div>
@@ -206,4 +234,8 @@
     <a class="button button-secondary" href="{{ zurueck_url }}">Abbrechen</a>
   </div>
 </form>
+{% endblock %}
+
+{% block skripte %}
+<script src="/product_edit.js"></script>
 {% endblock %}

@@ -588,6 +588,7 @@
   }
   
   .produkt-treffer,
+  .bestandteil-treffer,
   .bestellposition {
     display: flex;
     align-items: center;
@@ -596,6 +597,7 @@
   }
   
   .produkt-treffer + .produkt-treffer,
+  .bestandteil-treffer + .bestandteil-treffer,
   .bestellposition + .bestellposition {
     border-top: 1px solid var(--rahmen);
   }
@@ -605,9 +607,30 @@
     cursor: pointer;
   }
   
+  .bestandteil-treffer > span,
   .bestellposition > span {
     flex: 1 1 auto;
     min-width: 0;
+  }
+  
+  .bestandteil-add-button {
+    flex: 0 0 auto;
+    font-size: 1.3rem;
+    line-height: 1;
+  }
+  
+  .bestandteil-status-button {
+    flex: 0 0 auto;
+    min-height: 38px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    cursor: default;
+    opacity: 0.7;
+  }
+  
+  #neue-bestandteile > p,
+  #neue-positionen > p {
+    margin: 0;
   }
   
   input[type="number"].mengenfeld,

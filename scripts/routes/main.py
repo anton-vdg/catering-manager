@@ -30,6 +30,13 @@ def order_edit_script():
     )
 
 
+def product_edit_script():
+    return send_from_directory(
+        BASE_DIR / "static" / "js",
+        "product_edit.js",
+    )
+
+
 def register_routes(app):
     app.add_url_rule(
         "/",
@@ -46,4 +53,8 @@ def register_routes(app):
     app.add_url_rule(
         "/order_edit.js",
         view_func=order_edit_script,
+    )
+    app.add_url_rule(
+        "/product_edit.js",
+        view_func=product_edit_script,
     )
